@@ -22,7 +22,7 @@ export default function LoginPage() {
             Mis Finanzas
           </p>
           <p className="mt-2 text-sm text-mist">
-            Gastos, ingresos e inversiones, en un solo libro.
+            Los gastos de los dos, en un solo lugar.
           </p>
         </div>
 

@@ -110,24 +110,15 @@ function CategoriaSeccion({
 }
 
 export default function CategoriasManager({
-  categoriasGasto,
   categoriasIngreso,
 }: {
-  categoriasGasto: Categoria[];
   categoriasIngreso: Categoria[];
 }) {
   return (
-    <div className="flex flex-col gap-4">
-      <CategoriaSeccion
-        tipo="gasto"
-        titulo="Categorías de gastos"
-        categorias={categoriasGasto}
-      />
-      <CategoriaSeccion
-        tipo="ingreso"
-        titulo="Categorías de ingresos"
-        categorias={categoriasIngreso}
-      />
-    </div>
+    <CategoriaSeccion
+      tipo="ingreso"
+      titulo="Categorías de mis ingresos"
+      categorias={categoriasIngreso}
+    />
   );
 }

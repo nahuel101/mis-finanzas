@@ -1,8 +1,9 @@
 "use server";
 
 import bcrypt from "bcryptjs";
-import { auth } from "@/auth";
+import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
+import { obtenerHogar } from "@/lib/compartido/datos";
 
 export interface EstadoFormUsuario {
   error: string | null;
@@ -32,16 +33,19 @@ export async function crearPrimerUsuario(
 }
 
 /**
- * Crea una cuenta adicional (ej: la de tu pareja). Requiere estar
- * logueado, así no queda como un registro público.
+ * Crea la cuenta de la pareja. Requiere estar logueado como miembro y
+ * solo admite dos cuentas, porque ambas comparten los gastos.
  */
 export async function crearUsuario(
   _prevState: EstadoFormUsuario,
   formData: FormData
 ): Promise<EstadoFormUsuario> {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const hogar = await obtenerHogar();
+  if (!hogar) {
     return { error: "Tenés que iniciar sesión para agregar una cuenta." };
+  }
+  if (hogar.miembros.length >= 2) {
+    return { error: "Ya están creadas las dos cuentas." };
   }
   return crearUsuarioInterno(formData);
 }
@@ -51,6 +55,7 @@ async function crearUsuarioInterno(
 ): Promise<EstadoFormUsuario> {
   const email = (formData.get("email") as string)?.toLowerCase().trim();
   const password = formData.get("password") as string;
+  const nombre = String(formData.get("nombre") ?? "").trim().slice(0, 30) || null;
 
   if (!email || !email.includes("@")) {
     return { error: "Ingresá un email válido." };
@@ -65,7 +70,11 @@ async function crearUsuarioInterno(
   }
 
   const hash = await bcrypt.hash(password, 10);
-  await sql`insert into users (email, password_hash) values (${email}, ${hash})`;
+  await sql`
+    insert into users (email, password_hash, nombre)
+    values (${email}, ${hash}, ${nombre})
+  `;
 
+  revalidatePath("/", "layout");
   return { error: null, ok: true };
 }

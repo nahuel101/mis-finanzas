@@ -22,7 +22,7 @@ const plexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: "Mis Finanzas",
-  description: "Gastos, ingresos e inversiones en un solo lugar.",
+  description: "Gastos compartidos, saldos y análisis.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,

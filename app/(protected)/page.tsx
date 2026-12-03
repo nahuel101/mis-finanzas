@@ -1,19 +1,30 @@
-import { obtenerTransacciones } from "@/lib/actions/transacciones";
-import { obtenerCategorias } from "@/lib/actions/categorias";
+import InicioClient from "@/components/compartido/InicioClient";
+import {
+  obtenerCategoriasCompartidas,
+  obtenerHogar,
+  obtenerMovimientos,
+  obtenerPendientes,
+} from "@/lib/compartido/datos";
+import { hoyArgentina } from "@/lib/compartido/fechas";
 import { obtenerDolarMEP } from "@/lib/valuacion";
-import GastosClient from "@/components/GastosClient";
 
-export default async function GastosPage() {
-  const [transacciones, categorias, dolarMEP] = await Promise.all([
-    obtenerTransacciones(),
-    obtenerCategorias(),
+export default async function InicioPage() {
+  const hogar = await obtenerHogar();
+  if (!hogar) return null;
+  const [movimientos, categorias, pendientes, mep] = await Promise.all([
+    obtenerMovimientos(),
+    obtenerCategoriasCompartidas(),
+    obtenerPendientes(),
     obtenerDolarMEP(),
   ]);
   return (
-    <GastosClient
-      transacciones={transacciones}
-      categorias={categorias.gasto.map((c) => c.nombre)}
-      dolarMEP={dolarMEP}
+    <InicioClient
+      hogar={hogar}
+      movimientos={movimientos}
+      categorias={categorias}
+      pendientes={pendientes}
+      hoy={hoyArgentina()}
+      mep={mep}
     />
   );
 }

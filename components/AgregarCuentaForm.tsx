@@ -14,10 +14,17 @@ export default function AgregarCuentaForm() {
   return (
     <form action={formAction} className="flex flex-col gap-3">
       <input
+        type="text"
+        name="nombre"
+        required
+        placeholder="Nombre (como se va a ver)"
+        className="rounded-lg border border-border bg-ink px-3 py-2.5 text-paper outline-none focus:border-gold"
+      />
+      <input
         type="email"
         name="email"
         required
-        placeholder="Email de la nueva cuenta"
+        placeholder="Email de tu pareja"
         className="rounded-lg border border-border bg-ink px-3 py-2.5 text-paper outline-none focus:border-gold"
       />
       <input
