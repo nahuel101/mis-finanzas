@@ -4,6 +4,7 @@ import {
   obtenerHogar,
   obtenerMovimientos,
   obtenerPendientes,
+  obtenerRecurrentes,
 } from "@/lib/compartido/datos";
 import { hoyArgentina } from "@/lib/compartido/fechas";
 import { obtenerDolarMEP } from "@/lib/valuacion";
@@ -11,10 +12,11 @@ import { obtenerDolarMEP } from "@/lib/valuacion";
 export default async function InicioPage() {
   const hogar = await obtenerHogar();
   if (!hogar) return null;
-  const [movimientos, categorias, pendientes, mep] = await Promise.all([
+  const [movimientos, categorias, pendientes, recurrentes, mep] = await Promise.all([
     obtenerMovimientos(),
     obtenerCategoriasCompartidas(),
     obtenerPendientes(),
+    obtenerRecurrentes(),
     obtenerDolarMEP(),
   ]);
   return (
@@ -23,6 +25,7 @@ export default async function InicioPage() {
       movimientos={movimientos}
       categorias={categorias}
       pendientes={pendientes}
+      fijas={recurrentes.filter((r) => r.activo).map((r) => r.categoria_id)}
       hoy={hoyArgentina()}
       mep={mep}
     />

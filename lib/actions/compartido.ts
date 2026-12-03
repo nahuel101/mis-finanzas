@@ -194,7 +194,7 @@ export async function guardarCategoriaCompartida(
   if (!(await obtenerHogar())) return SIN_SESION;
   const id = texto(form, "id");
   const nombre = texto(form, "nombre").slice(0, 40);
-  const icono = texto(form, "icono").slice(0, 8) || "📌";
+  const icono = texto(form, "icono").slice(0, 20) || "pin";
   if (!nombre) return { error: "Ingresá un nombre." };
 
   const repetida = await sql`

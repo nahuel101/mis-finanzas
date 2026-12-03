@@ -90,7 +90,7 @@ export default function FormPago({
       <button
         type="submit"
         disabled={guardando || borrando}
-        className="rounded-xl bg-gold py-3 font-medium text-ink disabled:opacity-60"
+        className="btn-primario rounded-xl py-3 font-medium disabled:opacity-60"
       >
         {guardando ? "Guardando…" : "Registrar pago"}
       </button>

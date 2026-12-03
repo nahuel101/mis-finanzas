@@ -9,6 +9,7 @@ import type {
   Movimiento,
 } from "@/lib/compartido/tipos";
 import FormGasto from "./FormGasto";
+import Icono from "./Icono";
 import FormPago from "./FormPago";
 
 export default function ListaMovimientos({
@@ -42,12 +43,10 @@ export default function ListaMovimientos({
                 onClick={() => setEditando(m)}
                 className="flex w-full items-center gap-3 py-3 text-left"
               >
-                <span
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-2 text-lg"
-                  aria-hidden="true"
-                >
-                  {pago ? "💸" : (cat?.icono ?? "📌")}
-                </span>
+                <Icono
+                  nombre={pago ? "billete" : cat?.icono}
+                  className="h-4 w-4 text-mist"
+                />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm text-paper">
                     {pago

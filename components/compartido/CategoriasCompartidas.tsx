@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import {
   eliminarCategoriaCompartida,
   guardarCategoriaCompartida,
@@ -12,6 +12,7 @@ import type {
   Recurrente,
 } from "@/lib/compartido/tipos";
 import { CAMPO } from "./Campos";
+import Icono, { claveIcono, ICONOS_CATEGORIA } from "./Icono";
 
 const inicial: EstadoForm = { error: null };
 
@@ -38,6 +39,7 @@ function FilaCategoria({ categoria }: { categoria?: CategoriaCompartida }) {
     inicial
   );
   const form = useRef<HTMLFormElement>(null);
+  const [icono, setIcono] = useState(claveIcono(categoria?.icono));
 
   useEffect(() => {
     if (estado.ok && !categoria) form.current?.reset();
@@ -47,12 +49,22 @@ function FilaCategoria({ categoria }: { categoria?: CategoriaCompartida }) {
     <li className="flex flex-wrap items-center gap-2">
       <form ref={form} action={guardar} className="flex min-w-0 flex-1 flex-wrap gap-2">
         <input type="hidden" name="id" value={categoria?.id ?? ""} />
-        <input
-          name="icono"
-          aria-label="Ícono"
-          defaultValue={categoria?.icono ?? "📌"}
-          className={`${CAMPO} w-12! px-1! text-center`}
-        />
+        <label className="relative flex w-10 shrink-0 items-center justify-center rounded-lg border border-border text-mist focus-within:border-gold">
+          <Icono nombre={icono} />
+          <select
+            name="icono"
+            aria-label="Ícono"
+            value={icono}
+            onChange={(e) => setIcono(claveIcono(e.target.value))}
+            className="absolute inset-0 cursor-pointer opacity-0"
+          >
+            {ICONOS_CATEGORIA.map((i) => (
+              <option key={i.valor} value={i.valor}>
+                {i.texto}
+              </option>
+            ))}
+          </select>
+        </label>
         <input
           name="nombre"
           required
@@ -128,7 +140,7 @@ function FormRecurrente({
         <select name="categoria_id" aria-label="Categoría" defaultValue={r?.categoria_id ?? categorias[0]?.id} className={CAMPO}>
           {categorias.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.icono} {c.nombre}
+              {c.nombre}
             </option>
           ))}
         </select>
@@ -158,12 +170,12 @@ export default function CategoriasCompartidas({
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-display text-2xl font-semibold text-paper">
+      <h1 className="text-lg font-medium text-paper">
         Categorías y alquiler
       </h1>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold text-paper">Gastos de todos los meses</h2>
+        <h2 className="text-sm font-medium text-paper">Gastos de todos los meses</h2>
         {recurrentes.map((r) => (
           <FormRecurrente key={r.id} recurrente={r} categorias={categorias} />
         ))}
@@ -176,7 +188,7 @@ export default function CategoriasCompartidas({
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold text-paper">Categorías compartidas</h2>
+        <h2 className="text-sm font-medium text-paper">Categorías compartidas</h2>
         <ul className="flex flex-col gap-2">
           {categorias.map((c) => (
             <FilaCategoria key={c.id} categoria={c} />

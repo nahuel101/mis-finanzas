@@ -18,6 +18,7 @@ import type {
   Movimiento,
 } from "@/lib/compartido/tipos";
 import { Opciones } from "./Campos";
+import Icono from "./Icono";
 import RepartoPagos from "./RepartoPagos";
 
 type Periodo = "1" | "3" | "12" | "todo";
@@ -88,18 +89,75 @@ export default function AnalisisClient({
 
   const titulo =
     periodo === "todo"
-      ? "Desde el principio"
+      ? "Todo"
       : periodo === "1"
-        ? nombreMes(mes)
+        ? nombreMes(mes).replace(" de ", " ")
         : `${nombreMes(desde, true)} a ${nombreMes(hasta, true).toLowerCase()}`;
 
-  return (
-    <div className="flex flex-col gap-5">
-      <h1 className="font-display text-2xl font-semibold text-paper">
-        Análisis
-      </h1>
+  // Resumen en una frase: lo nuevo y el cambio más grande entre las principales.
+  const nombreDe = (id: string) =>
+    categorias.find((c) => c.id === id)?.nombre ?? "Otros";
+  const frases: string[] = [];
+  if (previos.length > 0) {
+    const principales = ranking.slice(0, 5);
+    const nueva = principales.find((r) => !anteriores.has(r.categoriaId));
+    if (nueva) {
+      frases.push(
+        `${nombreDe(nueva.categoriaId)} no tuvo gastos en el período anterior.`
+      );
+    }
+    const cambios = principales
+      .filter((r) => anteriores.has(r.categoriaId))
+      .map((r) => {
+        const antes = anteriores.get(r.categoriaId)!;
+        return {
+          id: r.categoriaId,
+          pct: Math.round(((r.total - antes) / antes) * 100),
+        };
+      })
+      .filter((c) => Math.abs(c.pct) >= 5)
+      .sort((x, y) => Math.abs(y.pct) - Math.abs(x.pct));
+    if (cambios[0]) {
+      frases.push(
+        `${nombreDe(cambios[0].id)} ${cambios[0].pct > 0 ? "subió" : "bajó"} ${Math.abs(cambios[0].pct)}%.`
+      );
+    }
+  }
+  const flecha =
+    "flex h-9 w-9 items-center justify-center disabled:text-mist-dim";
 
-      <div className="flex flex-col gap-3">
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-lg font-medium text-paper">Análisis</h1>
+        <div className="flex items-center text-xs text-mist">
+          {periodo !== "todo" && (
+            <button
+              type="button"
+              aria-label="Mes anterior"
+              disabled={mes <= primero}
+              onClick={() => setMes(sumarMeses(mes, -1))}
+              className={flecha}
+            >
+              <Icono nombre="anterior" />
+            </button>
+          )}
+          <span className="whitespace-nowrap">{titulo}</span>
+          {periodo !== "todo" && (
+            <button
+              type="button"
+              aria-label="Mes siguiente"
+              disabled={mes >= actual}
+              onClick={() => setMes(sumarMeses(mes, 1))}
+              className={flecha}
+            >
+              <Icono nombre="siguiente" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2">
         <Opciones
           etiqueta="Período"
           valor={periodo}
@@ -127,45 +185,15 @@ export default function AnalisisClient({
         )}
       </div>
 
-      <section className="rounded-2xl border border-border bg-surface p-5">
-        <div className="flex items-center justify-between gap-2">
-          {periodo !== "todo" ? (
-            <button
-              type="button"
-              aria-label="Mes anterior"
-              disabled={mes <= primero}
-              onClick={() => setMes(sumarMeses(mes, -1))}
-              className="h-10 w-10 rounded-full border border-border text-paper disabled:text-mist-dim"
-            >
-              ‹
-            </button>
-          ) : (
-            <span />
-          )}
-          <p className="text-center text-sm text-mist">{titulo}</p>
-          {periodo !== "todo" ? (
-            <button
-              type="button"
-              aria-label="Mes siguiente"
-              disabled={mes >= actual}
-              onClick={() => setMes(sumarMeses(mes, 1))}
-              className="h-10 w-10 rounded-full border border-border text-paper disabled:text-mist-dim"
-            >
-              ›
-            </button>
-          ) : (
-            <span />
-          )}
-        </div>
-        <p className="font-mono-num mt-2 text-center text-4xl text-paper">
+      <section className="rounded-xl border border-border p-3">
+        <p className="text-xs text-mist">Total gastado</p>
+        <p className="font-mono-num text-2xl font-medium text-paper">
           {plata(total)}
         </p>
         {cambio !== null && (
-          <p className="mt-1 text-center text-xs text-mist">
-            <span className={cambio > 0 ? "text-copper" : "text-sage"}>
-              {cambio > 0 ? "▲" : "▼"} {Math.abs(cambio)}%
-            </span>{" "}
-            contra el período anterior
+          <p className="text-xs text-mist">
+            {Math.abs(cambio)}% {cambio > 0 ? "más" : "menos"} que el período
+            anterior
             {periodo === "1" && mes === actual ? " (mes en curso)" : ""}
           </p>
         )}
@@ -175,15 +203,13 @@ export default function AnalisisClient({
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold text-paper">
-          En qué se gasta más
-        </h2>
+        <h2 className="sr-only">En qué se gasta más</h2>
         {ranking.length === 0 && (
           <p className="py-4 text-center text-sm text-mist-dim">
             No hay gastos en este período.
           </p>
         )}
-        <ol className="flex flex-col gap-1">
+        <ol className="flex flex-col">
           {ranking.map((r) => {
             const c = categorias.find((x) => x.id === r.categoriaId);
             const antes = anteriores.get(r.categoriaId);
@@ -202,59 +228,56 @@ export default function AnalisisClient({
                   onClick={() => setAbierta(abierto ? null : r.categoriaId)}
                   className="w-full py-2 text-left"
                 >
-                  <span className="flex justify-between gap-2 text-sm">
-                    <span className="truncate text-paper">
-                      {c?.icono} {c?.nombre}
+                  <span className="flex items-center justify-between gap-2 text-sm text-paper">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Icono nombre={c?.icono} />
+                      <span className="truncate">{c?.nombre}</span>
                     </span>
-                    <span className="font-mono-num shrink-0 text-paper">
-                      {plata(r.total)}
+                    <span className="font-mono-num shrink-0">
+                      {plata(r.total)} · {Math.round((r.total / total) * 100)}%
                     </span>
                   </span>
-                  <span className="mt-1.5 block h-2 rounded-r bg-surface-2">
+                  <span className="mt-1 block h-1.5 rounded-full bg-surface-2">
                     <span
-                      className="block h-2 rounded-r bg-gold"
-                      style={{ width: `${Math.max(1, (r.total / maximo) * 100)}%` }}
+                      className="block h-1.5 rounded-full bg-relleno"
+                      style={{ width: `${Math.max(2, (r.total / maximo) * 100)}%` }}
                     />
-                  </span>
-                  <span className="mt-1 flex justify-between text-xs text-mist">
-                    <span>
-                      {Math.round((r.total / total) * 100)}% ·{" "}
-                      {detalle.length}{" "}
-                      {detalle.length === 1 ? "gasto" : "gastos"}
-                    </span>
-                    {periodo !== "todo" && (
-                      <span>
-                        {delta === null
-                          ? "sin gasto antes"
-                          : delta === 0
-                            ? "igual que antes"
-                            : `${delta > 0 ? "▲" : "▼"} ${Math.abs(delta)}%`}
-                      </span>
-                    )}
                   </span>
                 </button>
                 {abierto && (
-                  <ul className="mb-2 rounded-xl bg-surface px-3 py-1">
-                    {detalle.map((m) => (
-                      <li
-                        key={m.id}
-                        className="flex justify-between gap-2 py-1.5 text-xs"
-                      >
-                        <span className="truncate text-mist">
-                          {fechaCorta(m.fecha)} · {m.descripcion}
-                        </span>
-                        <span className="font-mono-num shrink-0 text-paper">
-                          {plata(
-                            aPesos(
-                              m,
-                              persona ? parteDe(m, persona) : m.monto,
-                              mep
-                            )
-                          )}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="mb-2 rounded-xl border border-border px-3 py-1">
+                    <p className="border-b border-border py-1.5 text-xs text-mist">
+                      {detalle.length}{" "}
+                      {detalle.length === 1 ? "gasto" : "gastos"}
+                      {periodo !== "todo" &&
+                        (delta === null
+                          ? " · sin gasto antes"
+                          : delta === 0
+                            ? " · igual que antes"
+                            : ` · ${Math.abs(delta)}% ${delta > 0 ? "más" : "menos"} que antes`)}
+                    </p>
+                    <ul>
+                      {detalle.map((m) => (
+                        <li
+                          key={m.id}
+                          className="flex justify-between gap-2 py-1.5 text-xs"
+                        >
+                          <span className="truncate text-mist">
+                            {fechaCorta(m.fecha)} · {m.descripcion}
+                          </span>
+                          <span className="font-mono-num shrink-0 text-paper">
+                            {plata(
+                              aPesos(
+                                m,
+                                persona ? parteDe(m, persona) : m.monto,
+                                mep
+                              )
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </li>
             );
@@ -262,8 +285,14 @@ export default function AnalisisClient({
         </ol>
       </section>
 
-      <section className="rounded-2xl border border-border bg-surface p-4">
-        <h2 className="text-sm font-semibold text-paper">Mes a mes</h2>
+      {frases.length > 0 && (
+        <p className="rounded-xl border border-acento-borde bg-acento-fondo p-3 text-sm text-gold">
+          {frases.join(" ")}
+        </p>
+      )}
+
+      <section className="rounded-xl border border-border p-3">
+        <h2 className="text-sm font-medium text-paper">Mes a mes</h2>
         <p className="mb-3 text-xs text-mist">
           {promedio ? `Promedio ${plata(promedio)} · ` : ""}tocá un mes para
           verlo
@@ -288,7 +317,7 @@ export default function AnalisisClient({
                   {elegido ? plataCorta(s.total) : ""}
                 </span>
                 <span
-                  className={`block w-full max-w-6 rounded-t ${elegido ? "bg-gold" : "bg-gold-dim group-hover:bg-gold"}`}
+                  className={`block w-full max-w-6 rounded-t ${elegido ? "bg-relleno" : "bg-gold-dim group-hover:bg-relleno"}`}
                   style={{ height: `${(s.total / tope) * 100}px` }}
                 />
                 <span

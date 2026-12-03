@@ -51,7 +51,7 @@ export default function TransaccionForm({
               type="button"
               onClick={() => setMoneda(m)}
               className={`px-3 text-sm ${
-                moneda === m ? "bg-gold text-ink" : "bg-ink text-mist"
+                moneda === m ? "btn-primario" : "bg-ink text-mist"
               }`}
             >
               {m}
@@ -105,7 +105,7 @@ export default function TransaccionForm({
       <button
         type="submit"
         disabled={pending}
-        className="mt-1 w-full rounded-lg bg-gold py-2.5 font-medium text-ink transition hover:bg-gold-dim disabled:opacity-60"
+        className="btn-primario mt-1 w-full rounded-lg py-2.5 font-medium transition disabled:opacity-60"
       >
         {pending ? "Guardando…" : "Guardar"}
       </button>

@@ -52,7 +52,7 @@ export default function GastosCompartidosClient({
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="font-display text-2xl font-semibold text-paper">Gastos</h1>
+      <h1 className="text-lg font-medium text-paper">Gastos</h1>
 
       <div className="flex flex-col gap-2">
         <input
@@ -73,10 +73,10 @@ export default function GastosCompartidosClient({
             <option value="">Todas las categorías</option>
             {categorias.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.icono} {c.nombre}
+                {c.nombre}
               </option>
             ))}
-            <option value="pagos">💸 Pagos entre ustedes</option>
+            <option value="pagos">Pagos entre ustedes</option>
           </select>
           {hogar.otro && (
             <select
@@ -115,7 +115,7 @@ export default function GastosCompartidosClient({
         return (
           <section key={mes}>
             <div className="flex items-baseline justify-between border-b border-border pb-1.5">
-              <h2 className="text-sm font-semibold text-paper">{nombreMes(mes)}</h2>
+              <h2 className="text-sm font-medium text-paper">{nombreMes(mes)}</h2>
               <span className="font-mono-num text-sm text-mist">
                 {plata(totalPesos(soloGastos(delMes, categorias), mep))}
               </span>

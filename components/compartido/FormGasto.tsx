@@ -15,6 +15,7 @@ import type {
   Movimiento,
 } from "@/lib/compartido/tipos";
 import { BotonBorrar, CAMPO, CampoMonto, Opciones } from "./Campos";
+import Icono from "./Icono";
 
 type Reparto = "mitad" | "mio" | "suyo" | "otro";
 
@@ -158,13 +159,11 @@ export default function FormGasto({
               }}
               className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1.5 text-center text-[10px] leading-tight transition ${
                 categoria === c.id
-                  ? "border-gold bg-gold/15 text-paper"
+                  ? "border-acento-borde bg-acento-fondo text-gold"
                   : "border-border text-mist"
               }`}
             >
-              <span className="text-xl" aria-hidden="true">
-                {c.icono}
-              </span>
+              <Icono nombre={c.icono} className="h-5 w-5" />
               {c.nombre}
             </button>
           ))}
@@ -242,7 +241,7 @@ export default function FormGasto({
       <button
         type="submit"
         disabled={guardando || borrando}
-        className="rounded-xl bg-gold py-3 font-medium text-ink disabled:opacity-60"
+        className="btn-primario rounded-xl py-3 font-medium disabled:opacity-60"
       >
         {guardando ? "Guardando…" : inicial ? "Guardar cambios" : "Agregar gasto"}
       </button>

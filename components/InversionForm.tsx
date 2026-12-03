@@ -102,7 +102,7 @@ export default function InversionForm({
               type="button"
               onClick={() => setMonedaCompra(m)}
               className={`px-3 text-sm ${
-                monedaCompra === m ? "bg-gold text-ink" : "bg-ink text-mist"
+                monedaCompra === m ? "btn-primario" : "bg-ink text-mist"
               }`}
             >
               {m}
@@ -128,7 +128,7 @@ export default function InversionForm({
       <button
         type="submit"
         disabled={pending}
-        className="mt-1 w-full rounded-lg bg-gold py-2.5 font-medium text-ink transition hover:bg-gold-dim disabled:opacity-60"
+        className="btn-primario mt-1 w-full rounded-lg py-2.5 font-medium transition disabled:opacity-60"
       >
         {pending ? "Guardando…" : "Guardar"}
       </button>

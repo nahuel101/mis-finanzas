@@ -22,7 +22,7 @@ export default async function SetupPage() {
       <div className="w-full max-w-sm">
         <div className="mb-10 text-center">
           <LogoMark className="mx-auto mb-4 h-14 w-14 rounded-2xl" />
-          <p className="font-display text-3xl font-semibold text-paper">
+          <p className="font-display text-3xl font-medium text-paper">
             Mis Finanzas
           </p>
           <p className="mt-2 text-sm text-mist">

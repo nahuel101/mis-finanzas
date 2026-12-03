@@ -21,7 +21,7 @@ export default function SetupForm() {
         <p className="text-sage">Cuenta creada ✓</p>
         <Link
           href="/login"
-          className="mt-4 inline-block rounded-lg bg-gold px-4 py-2 font-medium text-ink hover:bg-gold-dim"
+          className="btn-primario mt-4 inline-block rounded-lg px-4 py-2 font-medium"
         >
           Ir a iniciar sesión
         </Link>
@@ -68,7 +68,7 @@ export default function SetupForm() {
       <button
         type="submit"
         disabled={pending}
-        className="mt-2 w-full rounded-lg bg-gold py-2.5 font-medium text-ink transition hover:bg-gold-dim disabled:opacity-60"
+        className="btn-primario mt-2 w-full rounded-lg py-2.5 font-medium transition disabled:opacity-60"
       >
         {pending ? "Creando…" : "Crear cuenta"}
       </button>

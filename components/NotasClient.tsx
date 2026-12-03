@@ -46,7 +46,7 @@ function NotaForm({ onGuardado }: { onGuardado: () => void }) {
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-lg bg-gold py-2.5 font-medium text-ink transition hover:bg-gold-dim disabled:opacity-60"
+        className="btn-primario w-full rounded-lg py-2.5 font-medium transition disabled:opacity-60"
       >
         {pending ? "Guardando…" : "Guardar"}
       </button>
@@ -60,12 +60,12 @@ export default function NotasClient({ notas }: { notas: Nota[] }) {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <p className="font-display text-2xl font-semibold text-paper">
+        <p className="text-lg font-medium text-paper">
           Notas
         </p>
         <button
           onClick={() => setModalAbierto(true)}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-gold text-ink"
+          className="btn-primario flex h-9 w-9 items-center justify-center rounded-full"
           aria-label="Agregar nota"
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">

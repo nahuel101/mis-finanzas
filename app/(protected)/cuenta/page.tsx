@@ -13,7 +13,7 @@ export default async function CuentaPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-display text-2xl font-semibold text-paper">Cuentas</h1>
+      <h1 className="text-lg font-medium text-paper">Cuentas</h1>
 
       <section className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
         <p className="text-xs uppercase tracking-wide text-mist">Vos</p>

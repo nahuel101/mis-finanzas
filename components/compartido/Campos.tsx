@@ -28,7 +28,7 @@ export function Opciones<T extends string>({
             onClick={() => onCambio(o.valor)}
             className={`min-h-10 flex-1 whitespace-nowrap rounded-lg border px-3 text-sm transition ${
               valor === o.valor
-                ? "border-gold bg-gold/15 text-paper"
+                ? "border-acento-borde bg-acento-fondo text-gold"
                 : "border-border text-mist"
             }`}
           >
@@ -74,7 +74,7 @@ export function CampoMonto({
             type="button"
             aria-pressed={moneda === m}
             onClick={() => onMoneda(m)}
-            className={`px-3 text-sm ${moneda === m ? "bg-gold text-ink" : "bg-ink text-mist"}`}
+            className={`px-3 text-sm ${moneda === m ? "btn-primario" : "bg-ink text-mist"}`}
           >
             {m === "ARS" ? "$" : "US$"}
           </button>

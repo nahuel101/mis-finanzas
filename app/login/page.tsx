@@ -18,7 +18,7 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="mb-10 text-center">
           <LogoMark className="mx-auto mb-4 h-14 w-14 rounded-2xl" />
-          <p className="font-display text-3xl font-semibold text-paper">
+          <p className="font-display text-3xl font-medium text-paper">
             Mis Finanzas
           </p>
           <p className="mt-2 text-sm text-mist">
@@ -63,7 +63,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={pending}
-            className="mt-2 w-full rounded-lg bg-gold py-2.5 font-medium text-ink transition hover:bg-gold-dim disabled:opacity-60"
+            className="btn-primario mt-2 w-full rounded-lg py-2.5 font-medium transition disabled:opacity-60"
           >
             {pending ? "Entrando…" : "Entrar"}
           </button>

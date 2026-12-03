@@ -18,10 +18,10 @@ export default function InversionesClient({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <p className="font-display text-2xl font-semibold text-paper">Inversiones</p>
+        <p className="text-lg font-medium text-paper">Inversiones</p>
         <button
           onClick={() => setModalAbierto(true)}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-gold text-ink"
+          className="btn-primario flex h-9 w-9 items-center justify-center rounded-full"
           aria-label="Agregar inversión"
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">

@@ -1,33 +1,33 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------
-   Sistema de diseño — estilo Nexo
-   Fondo azul-negro profundo, superficies elevadas en azul marino,
-   acento eléctrico celeste/violeta como color de marca, verde
-   (positivo) y rojo (negativo) para montos. Tipografía geométrica
-   en negrita, montos siempre en monoespaciada con tabular-nums.
+   Sistema de diseño: plano y neutro, tema oscuro. Grises sin tinte,
+   líneas finas, un solo acento azul y fondos teñidos solo para dar
+   significado (deuda, saldo a favor, aviso). Pesos 400 y 500.
 ----------------------------------------------------------------*/
 
 :root {
-  --ink: #05070f;
-  --surface: #0e1220;
-  --surface-2: #141a2e;
-  --border: #232a44;
-  --paper: #f5f7fb;
-  --mist: #8b93ad;
-  --mist-dim: #565f7d;
+  --ink: #1f1f1f;
+  --surface: #1f1f1f;
+  --surface-2: #2e2e2e;
+  --border: #393939;
+  --paper: #ededed;
+  --mist: #a3a3a3;
+  --mist-dim: #808080;
 
-  --gold: #4f7dfb;
-  --gold-dim: #2f4fb0;
-  --gold-2: #22d3ee;
-  --sage: #34d399;
-  --sage-dim: #1f8f68;
-  --copper: #fb5f6b;
-  --copper-dim: #b5323d;
+  --gold: #6ea8ee;
+  --gold-dim: #2b5a8c;
+  --relleno: #2f7fd8;
+  --acento-fondo: #1b3049;
+  --acento-borde: #2d4f78;
+  --sage: #62c07a;
+  --sage-fondo: #1d3324;
+  --sage-borde: #31573d;
+  --copper: #ee8a86;
+  --copper-fondo: #3a2223;
+  --copper-borde: #643536;
 
-  --font-display: var(--font-space-grotesk);
   --font-body: var(--font-inter);
-  --font-mono: var(--font-plex-mono);
 }
 
 @theme inline {
@@ -40,15 +40,17 @@
   --color-mist-dim: var(--mist-dim);
   --color-gold: var(--gold);
   --color-gold-dim: var(--gold-dim);
-  --color-gold-2: var(--gold-2);
+  --color-relleno: var(--relleno);
+  --color-acento-fondo: var(--acento-fondo);
+  --color-acento-borde: var(--acento-borde);
+  --color-sage-fondo: var(--sage-fondo);
+  --color-sage-borde: var(--sage-borde);
+  --color-copper-fondo: var(--copper-fondo);
+  --color-copper-borde: var(--copper-borde);
   --color-sage: var(--sage);
-  --color-sage-dim: var(--sage-dim);
   --color-copper: var(--copper);
-  --color-copper-dim: var(--copper-dim);
 
-  --font-display: var(--font-display);
   --font-sans: var(--font-body);
-  --font-mono: var(--font-mono);
 }
 
 * {
@@ -67,25 +69,22 @@ body {
 }
 
 .font-display {
-  font-family: var(--font-display);
-  letter-spacing: -0.01em;
+  font-family: var(--font-body);
 }
 
+/* Montos: misma tipografía, con cifras de ancho fijo */
 .font-mono-num {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
 }
 
-.text-gradient-accent {
-  background: linear-gradient(90deg, var(--gold) 0%, var(--gold-2) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.btn-primario {
+  background: var(--acento-fondo);
+  color: var(--gold);
+  border: 1px solid var(--acento-borde);
 }
 
-.bg-gradient-accent {
-  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-2) 100%);
+.btn-primario:hover {
+  border-color: var(--gold);
 }
 
 ::selection {

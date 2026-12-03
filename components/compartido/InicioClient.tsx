@@ -22,6 +22,7 @@ import type {
   Pendiente,
 } from "@/lib/compartido/tipos";
 import FormPago from "./FormPago";
+import Icono from "./Icono";
 import ListaMovimientos from "./ListaMovimientos";
 import RepartoPagos from "./RepartoPagos";
 
@@ -30,6 +31,7 @@ export default function InicioClient({
   movimientos,
   categorias,
   pendientes,
+  fijas,
   hoy,
   mep,
 }: {
@@ -37,6 +39,8 @@ export default function InicioClient({
   movimientos: Movimiento[];
   categorias: CategoriaCompartida[];
   pendientes: Pendiente[];
+  /** categorías de los gastos mensuales fijos */
+  fijas: string[];
   hoy: string;
   mep: number | null;
 }) {
@@ -58,75 +62,102 @@ export default function InicioClient({
   const gastos = soloGastos(movimientos, categorias);
   const delMes = gastos.filter((m) => mesDe(m.fecha) === mes);
   const total = totalPesos(delMes, mep);
-  // Comparación justa: el mes anterior hasta el mismo día.
+  // Comparación justa: mismo tramo del mes anterior y sin los gastos fijos
+  // (alquiler), que si no tapan todo lo demás.
   const dia = hoy.slice(8);
-  const totalAnterior = totalPesos(
-    gastos.filter(
-      (m) => mesDe(m.fecha) === anterior && m.fecha.slice(8) <= dia
+  const variables = (lista: Movimiento[]) =>
+    lista.filter((m) => !fijas.includes(m.categoria_id ?? ""));
+  const base = totalPesos(variables(delMes), mep);
+  const baseAnterior = totalPesos(
+    variables(
+      gastos.filter(
+        (m) => mesDe(m.fecha) === anterior && m.fecha.slice(8) <= dia
+      )
     ),
     mep
   );
-  const cambio = totalAnterior
-    ? Math.round(((total - totalAnterior) / totalAnterior) * 100)
+  const cambio = baseAnterior
+    ? Math.round(((base - baseAnterior) / baseAnterior) * 100)
     : null;
+  const nombreAnterior = nombreMes(anterior).split(" ")[0].toLowerCase();
+
+  // Tarjeta de saldo: se tiñe según la deuda principal.
+  const principal = deudas[0] ? saldo[deudas[0]] : 0;
+  const tono =
+    principal > 0
+      ? "border-sage-borde bg-sage-fondo"
+      : principal < 0
+        ? "border-copper-borde bg-copper-fondo"
+        : "border-border";
   const top = porCategoria(delMes, mep).slice(0, 3);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className="text-lg font-medium text-paper">Inicio</h1>
+        <p className="truncate text-xs text-mist">
+          {otro ? `${yo.nombre} y ${otro.nombre}` : yo.nombre}
+        </p>
+      </div>
+
       {!otro && (
         <Link
           href="/cuenta"
-          className="rounded-2xl border border-gold bg-gold/10 p-4 text-sm text-paper"
+          className="rounded-xl border border-acento-borde bg-acento-fondo p-3 text-sm text-gold"
         >
-          Falta crear la cuenta de tu pareja para empezar a compartir gastos.{" "}
-          <span className="text-gold">Crearla →</span>
+          Falta crear la cuenta de tu pareja para empezar a compartir gastos.
+          Crearla →
         </Link>
       )}
 
       {otro && (
-        <section className="rounded-2xl border border-border bg-surface p-5">
+        <section className={`rounded-xl border p-3 ${tono}`}>
           {deudas.length === 0 ? (
             <>
-              <p className="text-sm text-mist">Entre vos y {otro.nombre}</p>
-              <p className="font-display mt-1 text-2xl font-semibold text-sage">
-                Están a mano ✓
+              <p className="text-xs text-mist">Entre vos y {otro.nombre}</p>
+              <p className="mt-1 text-xl font-medium text-sage">
+                Están a mano
               </p>
             </>
           ) : (
-            <ul className="flex flex-col gap-4">
+            <ul className="flex flex-col gap-3">
               {deudas.map((moneda) => {
                 const aFavor = saldo[moneda] > 0;
+                const color = aFavor ? "text-sage" : "text-copper";
                 return (
-                  <li key={moneda} className="flex items-end justify-between gap-3">
-                    <div>
-                      <p className="text-sm text-mist">
-                        {aFavor
-                          ? `${otro.nombre} te debe`
-                          : `Le debés a ${otro.nombre}`}
-                      </p>
-                      <p
-                        className={`font-mono-num text-3xl ${aFavor ? "text-sage" : "text-copper"}`}
-                      >
+                  <li key={moneda}>
+                    <p className="text-xs text-mist">
+                      {aFavor
+                        ? `${otro.nombre} te debe`
+                        : `Le debés a ${otro.nombre}`}
+                    </p>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className={`font-mono-num text-3xl font-medium ${color}`}>
                         {plata(Math.abs(saldo[moneda]), moneda)}
                       </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSaldando({
+                            pagador: aFavor ? otro.id : yo.id,
+                            monto: Math.abs(saldo[moneda]),
+                            moneda,
+                          })
+                        }
+                        className="shrink-0 rounded-lg border border-mist-dim px-3 py-2 text-xs text-paper"
+                      >
+                        Saldar
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSaldando({
-                          pagador: aFavor ? otro.id : yo.id,
-                          monto: Math.abs(saldo[moneda]),
-                          moneda,
-                        })
-                      }
-                      className="rounded-full border border-gold px-4 py-2 text-sm text-gold"
-                    >
-                      Saldar
-                    </button>
                   </li>
                 );
               })}
             </ul>
+          )}
+          {deudas.length === 1 && (
+            <p className="mt-1 text-xs text-mist">
+              {deudas[0] === "ARS" ? "US$ 0 en dólares" : "$ 0 en pesos"}
+            </p>
           )}
         </section>
       )}
@@ -135,7 +166,7 @@ export default function InicioClient({
         <form
           key={r.id + periodo}
           action={registrarRecurrente}
-          className="rounded-2xl border border-gold/50 bg-surface p-4"
+          className="rounded-xl border border-acento-borde p-3"
         >
           <input type="hidden" name="recurrente_id" value={r.id} />
           <input type="hidden" name="periodo" value={periodo} />
@@ -167,35 +198,36 @@ export default function InicioClient({
 
       <Link
         href="/analisis"
-        className="block rounded-2xl border border-border bg-surface p-5"
+        className="block rounded-xl border border-border p-3"
       >
-        <p className="text-sm text-mist">
-          Gastado en {nombreMes(mes).toLowerCase()}
+        <p className="text-xs text-mist">
+          Gastado en {nombreMes(mes).split(" ")[0].toLowerCase()}
         </p>
-        <p className="font-mono-num mt-1 text-3xl text-paper">{plata(total)}</p>
+        <p className="font-mono-num text-2xl font-medium text-paper">
+          {plata(total)}
+        </p>
         {cambio !== null && (
-          <p className="mt-1 text-xs text-mist">
-            <span className={cambio > 0 ? "text-copper" : "text-sage"}>
-              {cambio > 0 ? "▲" : "▼"} {Math.abs(cambio)}%
-            </span>{" "}
-            contra {nombreMes(anterior).split(" ")[0].toLowerCase()} a esta
-            altura
+          <p className="text-xs text-mist">
+            {fijas.length > 0 ? "Sin gastos fijos: " : ""}
+            {Math.abs(cambio)}% {cambio > 0 ? "más" : "menos"} que en{" "}
+            {nombreAnterior} a esta altura
           </p>
         )}
         {otro && total > 0 && (
           <RepartoPagos hogar={hogar} gastos={delMes} mep={mep} />
         )}
         {top.length > 0 && (
-          <ul className="mt-4 flex flex-col gap-1.5 border-t border-border pt-3">
+          <ul className="mt-3 flex flex-col gap-1.5 border-t border-border pt-3">
             {top.map((t) => {
               const c = categorias.find((x) => x.id === t.categoriaId);
               return (
                 <li
                   key={t.categoriaId}
-                  className="flex justify-between gap-2 text-sm"
+                  className="flex items-center justify-between gap-2 text-sm"
                 >
-                  <span className="truncate text-mist">
-                    {c?.icono} {c?.nombre}
+                  <span className="flex min-w-0 items-center gap-2 text-paper">
+                    <Icono nombre={c?.icono} />
+                    <span className="truncate">{c?.nombre}</span>
                   </span>
                   <span className="font-mono-num shrink-0 text-paper">
                     {plata(t.total)}
@@ -205,13 +237,13 @@ export default function InicioClient({
             })}
           </ul>
         )}
-        <p className="mt-3 text-sm text-gold">Ver análisis →</p>
+        <p className="mt-3 text-xs text-gold">Ver análisis →</p>
       </Link>
 
       <section>
         <div className="flex items-center justify-between">
-          <p className="text-sm text-mist">Últimos movimientos</p>
-          <Link href="/gastos" className="py-2 text-sm text-gold">
+          <p className="text-xs text-mist">Últimos gastos</p>
+          <Link href="/gastos" className="py-2 text-xs text-gold">
             Ver todos
           </Link>
         </div>

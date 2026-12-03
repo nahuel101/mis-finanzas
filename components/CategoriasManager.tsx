@@ -95,7 +95,7 @@ function CategoriaSeccion({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-gold px-4 text-sm font-medium text-ink transition hover:bg-gold-dim disabled:opacity-60"
+          className="btn-primario rounded-lg px-4 text-sm font-medium transition disabled:opacity-60"
         >
           +
         </button>

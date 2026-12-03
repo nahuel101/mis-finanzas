@@ -12,7 +12,7 @@ import type {
   Recurrente,
 } from "./tipos";
 
-const COLORES = ["#4f7dfb", "#d9731a"];
+const COLORES = ["#1D9E75", "#7F77DD"];
 
 /**
  * Las dos personas que comparten los gastos. Devuelve null si la
