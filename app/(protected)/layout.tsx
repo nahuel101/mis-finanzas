@@ -40,7 +40,9 @@ export default async function ProtectedLayout({
 
       <main
         className="flex-1 px-4 pb-28"
-        style={{ paddingTop: "max(1.25rem, env(safe-area-inset-top))" }}
+        // El margen se suma al área segura: iOS desenfoca un tramo por
+        // debajo de la barra de estado y el título quedaba ahí adentro.
+        style={{ paddingTop: "calc(env(safe-area-inset-top) + 1.75rem)" }}
       >
         {children}
       </main>
