@@ -1,5 +1,7 @@
 import Link from "next/link";
 import Icono from "@/components/compartido/Icono";
+import SelectorTema from "@/components/SelectorTema";
+import { obtenerTema } from "@/lib/tema";
 
 const SECCIONES = [
   {
@@ -14,7 +16,8 @@ const SECCIONES = [
   { href: "/notas", icono: "nota", titulo: "Mis notas", detalle: "Solo las ves vos" },
 ];
 
-export default function MasPage() {
+export default async function MasPage() {
+  const tema = await obtenerTema();
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-lg font-medium text-paper">Más</h1>
@@ -34,6 +37,7 @@ export default function MasPage() {
           </li>
         ))}
       </ul>
+      <SelectorTema actual={tema} />
     </div>
   );
 }

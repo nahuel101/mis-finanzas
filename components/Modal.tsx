@@ -26,7 +26,7 @@ export default function Modal({
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center">
       <div
-        className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border-t border-border bg-[#262626] p-5 pb-8 sm:rounded-2xl sm:border"
+        className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border-t border-border bg-elevado p-5 pb-8 sm:rounded-2xl sm:border"
         role="dialog"
         aria-modal="true"
         aria-label={title}

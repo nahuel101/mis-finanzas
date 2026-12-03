@@ -1,39 +1,68 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------
-   Sistema de diseño: plano y neutro, tema oscuro. Grises sin tinte,
-   líneas finas, un solo acento azul y fondos teñidos solo para dar
-   significado (deuda, saldo a favor, aviso). Pesos 400 y 500.
+   Sistema de diseño: plano y neutro, con tema oscuro (fondo negro)
+   y tema claro. Líneas finas, un solo acento azul y fondos teñidos
+   solo para dar significado (deuda, saldo a favor, aviso).
 ----------------------------------------------------------------*/
 
 :root {
-  --ink: #1f1f1f;
-  --surface: #1f1f1f;
-  --surface-2: #2e2e2e;
-  --border: #393939;
+  color-scheme: dark;
+
+  --ink: #000000;
+  --surface: #000000;
+  --surface-2: #232325;
+  --elevado: #151517;
+  --border: #2e2e31;
   --paper: #ededed;
   --mist: #a3a3a3;
-  --mist-dim: #808080;
+  --mist-dim: #7c7c7c;
 
   --gold: #6ea8ee;
   --gold-dim: #2b5a8c;
   --relleno: #2f7fd8;
-  --acento-fondo: #1b3049;
-  --acento-borde: #2d4f78;
+  --acento-fondo: #10233b;
+  --acento-borde: #274668;
   --sage: #62c07a;
-  --sage-fondo: #1d3324;
-  --sage-borde: #31573d;
+  --sage-fondo: #102316;
+  --sage-borde: #264a31;
   --copper: #ee8a86;
-  --copper-fondo: #3a2223;
-  --copper-borde: #643536;
+  --copper-fondo: #2a1516;
+  --copper-borde: #582d2e;
 
   --font-body: var(--font-inter);
+}
+
+:root[data-tema="claro"] {
+  color-scheme: light;
+
+  --ink: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #eeeef0;
+  --elevado: #ffffff;
+  --border: #dfdfe3;
+  --paper: #17171a;
+  --mist: #55555c;
+  --mist-dim: #75757d;
+
+  --gold: #1b5fb4;
+  --gold-dim: #a8c8ef;
+  --relleno: #2f7fd8;
+  --acento-fondo: #e9f2fd;
+  --acento-borde: #b4d0f1;
+  --sage: #1c7436;
+  --sage-fondo: #eaf6ed;
+  --sage-borde: #bcdec5;
+  --copper: #b53631;
+  --copper-fondo: #fdedec;
+  --copper-borde: #f1c3c1;
 }
 
 @theme inline {
   --color-ink: var(--ink);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-elevado: var(--elevado);
   --color-border: var(--border);
   --color-paper: var(--paper);
   --color-mist: var(--mist);
