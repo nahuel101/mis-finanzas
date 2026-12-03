@@ -1,4 +1,5 @@
 import BottomNav from "@/components/BottomNav";
+import Actualizar from "@/components/compartido/Actualizar";
 import LogoutButton from "@/components/LogoutButton";
 import {
   obtenerCategoriasCompartidas,
@@ -35,6 +36,8 @@ export default async function ProtectedLayout({
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col">
+      <Actualizar />
+
       <main
         className="flex-1 px-4 pb-28"
         style={{ paddingTop: "max(1.25rem, env(safe-area-inset-top))" }}

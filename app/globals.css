@@ -62,6 +62,7 @@ html {
 }
 
 body {
+  overscroll-behavior-y: contain;
   background: var(--ink);
   color: var(--paper);
   font-family: var(--font-body);

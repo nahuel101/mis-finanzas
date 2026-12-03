@@ -93,11 +93,21 @@ export default function InicioClient({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <h1 className="text-lg font-medium text-paper">Inicio</h1>
-        <p className="truncate text-xs text-mist">
-          {otro ? `${yo.nombre} y ${otro.nombre}` : yo.nombre}
-        </p>
+        <div className="flex min-w-0 items-center gap-1">
+          <p className="truncate text-xs text-mist">
+            {otro ? `${yo.nombre} y ${otro.nombre}` : yo.nombre}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            aria-label="Actualizar"
+            className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center text-mist hover:text-gold"
+          >
+            <Icono nombre="actualizar" />
+          </button>
+        </div>
       </div>
 
       {!otro && (
