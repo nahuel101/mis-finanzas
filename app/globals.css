@@ -117,6 +117,37 @@ body {
   border-color: var(--gold);
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
+/* Ventanas emergentes: solo se desplazan hacia arriba y abajo */
+.hoja {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+fieldset {
+  min-width: 0;
+}
+
+/* El selector de fecha de iOS trae un ancho propio que desborda */
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.75rem;
+}
+
+input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 ::selection {
   background: var(--gold-dim);
   color: var(--paper);
