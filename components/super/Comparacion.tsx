@@ -1,0 +1,423 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import Modal from "@/components/Modal";
+import { actualizarPrecios, elegirEquivalente } from "@/lib/actions/super";
+import { fechaCorta, plata } from "@/lib/compartido/formato";
+import { sumarDias, diaSemana, importe, type Analisis, type Opcion } from "@/lib/super/calculo";
+import { DIAS, DIAS_LARGOS, SUPERS, nombreSuper } from "@/lib/super/tipos";
+import type { ItemCarrito, Precios, Promo, SuperId } from "@/lib/super/tipos";
+import Buscador from "./Buscador";
+
+const CANAL = { sucursal: "solo en sucursal", online: "solo online", ambos: "" };
+
+export function detallePromo(p: Promo) {
+  return `${p.porcentaje}% ${p.nombre}`;
+}
+
+function cuando(fecha: string, hoy: string) {
+  const dia = DIAS_LARGOS[diaSemana(fecha)];
+  return fecha === hoy ? `hoy, ${dia}` : `el ${dia} ${fechaCorta(fecha)}`;
+}
+
+const nombres = (items: ItemCarrito[]) => items.map((i) => i.nombre).join(", ");
+
+export default function Comparacion({
+  carrito,
+  precios,
+  analisis,
+  hoy,
+  consultado,
+  sinRespuesta,
+  fallasPromos,
+}: {
+  carrito: ItemCarrito[];
+  precios: Precios;
+  analisis: Analisis;
+  hoy: string;
+  consultado: string | null;
+  sinRespuesta: SuperId[];
+  fallasPromos: string[];
+}) {
+  const [eligiendo, setEligiendo] = useState<{ item: ItemCarrito; super: SuperId } | null>(null);
+  const [pendiente, iniciar] = useTransition();
+  const { ranking, porDia, dividida, sinPrecio } = analisis;
+  const mejor = ranking[0];
+
+  const avisos = [
+    sinRespuesta.length > 0 &&
+      `No respondió ${sinRespuesta.map(nombreSuper).join(", ")}: sus precios pueden faltar o ser viejos.`,
+    fallasPromos.length > 0 && `No se pudieron leer las promos de ${fallasPromos.join(", ")}.`,
+    sinPrecio.length > 0 && `Sin precio en ningún súper: ${nombres(sinPrecio)}.`,
+  ].filter(Boolean);
+
+  const pie = (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-mist">
+      <p>
+        {consultado &&
+          `Precios online consultados ${new Date(consultado).toLocaleString("es-AR", {
+            day: "numeric",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+            timeZone: "America/Argentina/Buenos_Aires",
+          })}. En la sucursal pueden variar. No incluye envío.`}
+      </p>
+      <button
+        type="button"
+        disabled={pendiente}
+        onClick={() => iniciar(async () => void (await actualizarPrecios()))}
+        className="text-gold disabled:opacity-60"
+      >
+        {pendiente ? "Consultando…" : "Actualizar precios"}
+      </button>
+    </div>
+  );
+
+  const cartelAvisos = avisos.length > 0 && (
+    <ul className="rounded-xl border border-copper-borde bg-copper-fondo p-3 text-sm text-paper">
+      {avisos.map((a) => (
+        <li key={String(a)}>{a}</li>
+      ))}
+    </ul>
+  );
+
+  if (!mejor) {
+    return (
+      <div className="flex flex-col gap-4">
+        {cartelAvisos}
+        {pie}
+      </div>
+    );
+  }
+
+  const masCaro = Math.max(...ranking.map((o) => o.comparable));
+  const sinPromos = Math.min(...ranking.map((o) => o.subtotal + o.completar));
+
+  return (
+    <section aria-label="Dónde conviene comprar" className="flex min-w-0 flex-col gap-6">
+      {cartelAvisos}
+
+      <Recomendada
+        o={mejor}
+        hoy={hoy}
+        ahorroPromo={sinPromos - mejor.comparable}
+        diferencia={ranking.length > 1 ? masCaro - mejor.comparable : 0}
+      />
+
+      {dividida && (
+        <div className="rounded-xl border border-border p-4">
+          <h2 className="text-sm font-medium text-paper">
+            Comprando en dos lugares pagás {plata(dividida.total)}: {" "}
+            {plata(mejor.comparable - dividida.total)} menos
+          </h2>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+            {[
+              { o: dividida.a, items: dividida.itemsA },
+              { o: dividida.b, items: dividida.itemsB },
+            ].map(({ o, items }) => (
+              <div key={o.super} className="text-sm">
+                <p className="text-paper">
+                  {nombreSuper(o.super)} {o.promo ? cuando(o.fecha, hoy) : "cualquier día"}:{" "}
+                  <span className="font-mono-num">{plata(o.total)}</span>
+                </p>
+                {o.promo && <p className="text-xs text-sage">{detallePromo(o.promo)}</p>}
+                <p className="mt-0.5 text-xs text-mist">{nombres(items)}</p>
+              </div>
+            ))}
+          </div>
+          {dividida.faltantes.length > 0 && (
+            <p className="mt-2 text-xs text-mist">Aparte: {nombres(dividida.faltantes)}</p>
+          )}
+        </div>
+      )}
+
+      <div>
+        <h2 className="mb-2 text-sm font-medium text-paper">Lo mejor de cada día</h2>
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+          {Array.from({ length: 7 }, (_, n) => sumarDias(hoy, n)).map((fecha) => {
+            const o = porDia.find((d) => d.fecha === fecha);
+            if (!o)
+              return (
+                <li key={fecha} className="rounded-xl border border-dashed border-border p-2.5 text-mist">
+                  <p className="text-xs">
+                    {DIAS[diaSemana(fecha)]} {fechaCorta(fecha)}
+                  </p>
+                  <p className="mt-1 text-sm">Cerrado</p>
+                </li>
+              );
+            const gana = o.comparable === mejor.comparable;
+            return (
+              <li
+                key={o.fecha}
+                className={`rounded-xl border p-2.5 ${gana ? "border-sage-borde bg-sage-fondo" : "border-border"}`}
+              >
+                <p className="text-xs text-mist">
+                  {o.fecha === hoy ? "Hoy" : DIAS[diaSemana(o.fecha)]} {fechaCorta(o.fecha)}
+                </p>
+                <p className="mt-1 text-sm text-paper">{nombreSuper(o.super)}</p>
+                <p className="font-mono-num text-sm text-paper">{plata(o.comparable)}</p>
+                <p className={`text-xs ${o.promo ? "text-sage" : "text-mist"}`}>
+                  {o.promo ? `${o.promo.porcentaje}% off` : "Sin promo"}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div>
+        <h2 className="mb-1 text-sm font-medium text-paper">Mejor opción en cada súper</h2>
+        <ul className="divide-y divide-border">
+          {ranking.map((o) => (
+            <Fila key={o.super} o={o} hoy={hoy} mejor={mejor} />
+          ))}
+        </ul>
+      </div>
+
+      <div>
+        <h2 className="mb-2 text-sm font-medium text-paper">Precio por producto, sin promo bancaria</h2>
+        <div className="overflow-x-auto rounded-xl border border-border">
+          <table className="w-full min-w-[40rem] border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-border text-xs text-mist">
+                <th scope="col" className="sticky left-0 z-10 bg-ink p-2.5 text-left font-normal">
+                  Producto
+                </th>
+                {SUPERS.map((s) => (
+                  <th key={s.id} scope="col" className="px-1.5 py-2.5 text-right font-normal">
+                    {s.nombre}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {carrito.map((i) => {
+                const costos = SUPERS.flatMap((s) => {
+                  const p = precios[s.id]?.[i.id];
+                  return p ? [importe(p, i.cantidad)] : [];
+                });
+                const minimo = Math.min(...costos);
+                return (
+                  <tr key={i.id}>
+                    <th
+                      scope="row"
+                      className="sticky left-0 z-10 max-w-40 bg-ink p-2.5 text-left font-normal text-paper"
+                    >
+                      {i.nombre}
+                      <span className="block text-xs text-mist">
+                        × {i.cantidad.toLocaleString("es-AR")}
+                      </span>
+                    </th>
+                    {SUPERS.map((s) => {
+                      const p = precios[s.id]?.[i.id];
+                      if (!p) {
+                        return (
+                          <td key={s.id} className="p-1 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setEligiendo({ item: i, super: s.id })}
+                              aria-label={`Elegir un equivalente de ${i.nombre} en ${s.nombre}`}
+                              className="rounded-lg px-1.5 py-2 text-xs text-mist underline decoration-border underline-offset-4 hover:text-gold"
+                            >
+                              {p === null ? "Elegir similar" : "Sin datos"}
+                            </button>
+                          </td>
+                        );
+                      }
+                      const costo = importe(p, i.cantidad);
+                      const aplica = p.oferta && i.cantidad >= p.oferta.cada;
+                      const contenido = (
+                        <>
+                          <span
+                            className={`font-mono-num block whitespace-nowrap ${costo === minimo && costos.length > 1 ? "font-medium text-sage" : "text-paper"}`}
+                          >
+                            {plata(costo)}
+                          </span>
+                          {(i.cantidad !== 1 || p.unidad === "kg") && (
+                            <span className="font-mono-num block whitespace-nowrap text-xs text-mist">
+                              {plata(p.precio)} {p.unidad === "kg" ? "/kg" : "c/u"}
+                            </span>
+                          )}
+                          {p.oferta && (
+                            <span className={`block text-xs ${aplica ? "text-sage" : "text-gold"}`}>
+                              {p.oferta.texto}
+                              {!aplica && ` llevando ${p.oferta.cada}`}
+                            </span>
+                          )}
+                        </>
+                      );
+                      return (
+                        <td key={s.id} className="px-1.5 py-2.5 text-right align-top">
+                          {p.url ? (
+                            <a
+                              href={p.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              title={p.nombre}
+                              className="block hover:underline"
+                            >
+                              {contenido}
+                            </a>
+                          ) : (
+                            contenido
+                          )}
+                          {p.codigo !== i.ean && !i.ean.endsWith(`:${p.codigo}`) && (
+                            <button
+                              type="button"
+                              onClick={() => setEligiendo({ item: i, super: s.id })}
+                              title={p.nombre}
+                              className="text-xs text-mist underline decoration-border underline-offset-2 hover:text-gold"
+                            >
+                              similar
+                            </button>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {pie}
+
+      <Modal
+        open={eligiendo !== null}
+        onClose={() => setEligiendo(null)}
+        title={eligiendo ? `Similar en ${nombreSuper(eligiendo.super)}` : ""}
+      >
+        {eligiendo && (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-mist">
+              En lugar de “{eligiendo.item.nombre}”. Fijate que sea el mismo tamaño: se compara el
+              precio tal cual.
+            </p>
+            <Buscador
+              soloEn={eligiendo.super}
+              inicial={eligiendo.item.nombre.split(/\s+/).slice(0, 3).join(" ")}
+              accion="Usar este"
+              onElegir={(p) => {
+                const { item, super: s } = eligiendo;
+                setEligiendo(null);
+                iniciar(
+                  async () =>
+                    void (await elegirEquivalente(item.id, s, { codigo: p.codigo, nombre: p.nombre }))
+                );
+              }}
+            />
+            {precios[eligiendo.super]?.[eligiendo.item.id] && (
+              <button
+                type="button"
+                className="py-2 text-sm text-copper"
+                onClick={() => {
+                  const { item, super: s } = eligiendo;
+                  setEligiendo(null);
+                  iniciar(async () => void (await elegirEquivalente(item.id, s, null)));
+                }}
+              >
+                Quitar el producto similar
+              </button>
+            )}
+          </div>
+        )}
+      </Modal>
+    </section>
+  );
+}
+
+function Recomendada({
+  o,
+  hoy,
+  ahorroPromo,
+  diferencia,
+}: {
+  o: Opcion;
+  hoy: string;
+  ahorroPromo: number;
+  diferencia: number;
+}) {
+  return (
+    <div className="rounded-2xl border border-sage-borde bg-sage-fondo p-5">
+      <p className="text-sm text-mist">Te conviene comprar en</p>
+      <div className="mt-1 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <h2 className="text-2xl font-medium text-paper">
+          {nombreSuper(o.super)} {o.promo ? cuando(o.fecha, hoy) : "cualquier día"}
+        </h2>
+        <p className="font-mono-num text-3xl font-medium text-paper">{plata(o.total)}</p>
+      </div>
+      <div className="mt-3 flex flex-col gap-1 text-sm text-paper">
+        {o.promo ? (
+          <p>
+            Pagás {plata(o.subtotal)} en caja y te descuentan o reintegran{" "}
+            <span className="font-medium text-sage">{plata(o.descuento)}</span> con{" "}
+            {detallePromo(o.promo)}
+            {CANAL[o.promo.canal] && `, ${CANAL[o.promo.canal]}`}.
+          </p>
+        ) : (
+          <p>Ninguna de tus promos mejora este precio en los próximos 7 días.</p>
+        )}
+        {o.ofertas > 0 && <p>Las ofertas por cantidad ya restan {plata(o.ofertas)}.</p>}
+        {ahorroPromo > 0 && (
+          <p>Son {plata(ahorroPromo)} menos que lo más barato sin usar promos.</p>
+        )}
+        {diferencia > 0 && <p>Son {plata(diferencia)} menos que en el súper más caro.</p>}
+        {o.topeado && <p className="text-mist">Llegás al tope de la promo.</p>}
+        {o.promo?.excluyeOfertas && o.base < o.subtotal && (
+          <p className="text-mist">
+            La promo no alcanza a los productos en oferta: corre sobre {plata(o.base)}.
+          </p>
+        )}
+        {o.faltantes.length > 0 && (
+          <p className="text-mist">
+            No tiene {nombres(o.faltantes)}: comprarlo en otro súper suma {plata(o.completar)}.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Fila({ o, hoy, mejor }: { o: Opcion; hoy: string; mejor: Opcion }) {
+  const extra = o.comparable - mejor.comparable;
+  return (
+    <li className="flex items-start justify-between gap-4 py-3">
+      <div className="min-w-0">
+        <p className="text-sm text-paper">
+          {nombreSuper(o.super)}{" "}
+          <span className="text-mist">{o.promo ? cuando(o.fecha, hoy) : "cualquier día"}</span>
+        </p>
+        <p className="text-xs text-mist">
+          {o.promo ? (
+            <span className="text-sage">
+              {detallePromo(o.promo)}: −{plata(o.descuento)}
+              {o.topeado && " (tope)"}
+            </span>
+          ) : (
+            "Sin promo que aplique"
+          )}
+          {o.casi &&
+            ` · Con ${plata(o.casi.falta)} más de compra entra el ${detallePromo(o.casi.promo)}`}
+        </p>
+        {o.faltantes.length > 0 && (
+          <p className="text-xs text-mist">
+            {o.faltantes.length === 1
+              ? "Le falta 1 producto: comprarlo"
+              : `Le faltan ${o.faltantes.length} productos: comprarlos`}{" "}
+            en otro lado suma {plata(o.completar)}
+          </p>
+        )}
+      </div>
+      <div className="shrink-0 text-right">
+        <p className="font-mono-num text-sm text-paper">{plata(o.comparable)}</p>
+        <p className="font-mono-num text-xs text-mist">
+          {extra > 0 ? `+${plata(extra)}` : "El más barato"}
+        </p>
+      </div>
+    </li>
+  );
+}

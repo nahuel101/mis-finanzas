@@ -5,6 +5,12 @@ import { obtenerTema } from "@/lib/tema";
 
 const SECCIONES = [
   {
+    href: "/super",
+    icono: "carrito",
+    titulo: "Supermercado",
+    detalle: "Dónde y qué día conviene comprar, según tus promos",
+  },
+  {
     href: "/categorias",
     icono: "etiqueta",
     titulo: "Categorías y alquiler",

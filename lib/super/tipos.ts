@@ -1,0 +1,130 @@
+export const SUPERS = [
+  { id: "coto", nombre: "Coto" },
+  { id: "carrefour", nombre: "Carrefour" },
+  { id: "jumbo", nombre: "Jumbo" },
+  { id: "disco", nombre: "Disco" },
+  { id: "vea", nombre: "Vea" },
+  { id: "dia", nombre: "Día" },
+  { id: "changomas", nombre: "ChangoMás" },
+] as const;
+
+export type SuperId = (typeof SUPERS)[number]["id"];
+
+export const esSuper = (v: string): v is SuperId =>
+  SUPERS.some((s) => s.id === v);
+
+export const nombreSuper = (id: string) =>
+  SUPERS.find((s) => s.id === id)?.nombre ?? (id === "otro" ? "Otro" : id);
+
+export const MEDIOS = [
+  { id: "santander", nombre: "Banco Santander" },
+  { id: "modo", nombre: "MODO" },
+  { id: "comunidad_coto", nombre: "Comunidad Coto" },
+] as const;
+
+export type MedioId = (typeof MEDIOS)[number]["id"];
+
+export const nombreMedio = (id: string) =>
+  MEDIOS.find((m) => m.id === id)?.nombre ?? id;
+
+export const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+export const DIAS_LARGOS = [
+  "domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado",
+];
+
+/** Oferta por cantidad: cada `cada` unidades se descuentan `bonifica`. */
+export interface Oferta {
+  texto: string;
+  cada: number;
+  bonifica: number;
+}
+
+export interface Precio {
+  codigo: string;
+  nombre: string;
+  marca: string | null;
+  imagen: string | null;
+  url: string | null;
+  /** Precio por unidad, o por kilo si `unidad` es "kg". */
+  precio: number;
+  unidad: "un" | "kg";
+  oferta: Oferta | null;
+  /** Tiene algún descuento del súper (importa si la promo lo excluye). */
+  rebajado: boolean;
+}
+
+export interface Promo {
+  clave: string;
+  super: SuperId;
+  nombre: string;
+  /** Hacen falta todos para aprovecharla. */
+  medios: MedioId[];
+  porcentaje: number;
+  /** 0 = domingo. Vacío: todos los días. */
+  dias: number[];
+  desde: string | null;
+  hasta: string | null;
+  tope: number | null;
+  topeMensual: boolean;
+  minimo: number;
+  canal: "sucursal" | "online" | "ambos";
+  /** No alcanza a los productos que ya tienen oferta del súper. */
+  excluyeOfertas: boolean;
+  /** Requisito extra que la app no puede verificar (ej. plan sueldo). */
+  condicion: string | null;
+  origen: "santander" | "coto" | "manual";
+}
+
+export interface Producto {
+  id: string;
+  ean: string;
+  nombre: string;
+  marca: string | null;
+  imagen: string | null;
+}
+
+export interface ItemCarrito extends Producto {
+  cantidad: number;
+}
+
+/** precios[super][productoId]: null si no lo vende; ausente si no se pudo consultar. */
+export type Precios = Partial<Record<SuperId, Record<string, Precio | null>>>;
+
+export interface Encontrado {
+  codigo: string;
+  nombre: string;
+  marca: string | null;
+  imagen: string | null;
+  unidad: "un" | "kg";
+  ofertas: { super: SuperId; precio: number }[];
+}
+
+export interface ItemTicket {
+  descripcion: string;
+  ean: string | null;
+  cantidad: number;
+  importe: number;
+}
+
+export interface TicketLeido {
+  super: SuperId | "otro";
+  fecha: string;
+  total: number;
+  medio_pago: string | null;
+  items: ItemTicket[];
+}
+
+export interface Ticket {
+  id: string;
+  super: string;
+  fecha: string;
+  total: number;
+  medio_pago: string | null;
+  items: {
+    id: string;
+    descripcion: string;
+    cantidad: number;
+    importe: number;
+    producto_id: string | null;
+  }[];
+}

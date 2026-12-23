@@ -1,6 +1,7 @@
 import BottomNav from "@/components/BottomNav";
 import Actualizar from "@/components/compartido/Actualizar";
 import LogoutButton from "@/components/LogoutButton";
+import Marco from "@/components/Marco";
 import {
   obtenerCategoriasCompartidas,
   obtenerHogar,
@@ -35,7 +36,7 @@ export default async function ProtectedLayout({
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col">
+    <Marco>
       <Actualizar />
 
       <main
@@ -53,6 +54,6 @@ export default async function ProtectedLayout({
         hoy={hoyArgentina()}
         sugerencias={sugerencias}
       />
-    </div>
+    </Marco>
   );
 }

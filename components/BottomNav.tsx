@@ -13,6 +13,8 @@ const IZQUIERDA = [
   { href: "/gastos", label: "Gastos", icono: "lista" },
 ];
 const DERECHA = [
+  // En el celular no entra una pestaña más: se llega desde "Más".
+  { href: "/super", label: "Súper", icono: "carrito", soloAncho: true },
   { href: "/analisis", label: "Análisis", icono: "grafico" },
   { href: "/mas", label: "Más", icono: "puntos" },
 ];
@@ -33,10 +35,22 @@ export default function BottomNav({
   const [cargando, setCargando] = useState(false);
   const cerrar = useCallback(() => setCargando(false), []);
 
-  const tab = ({ href, label, icono }: (typeof IZQUIERDA)[number]) => {
-    const activo = href === "/mas" ? EN_MAS.includes(pathname) : pathname === href;
+  const enSuper = pathname.startsWith("/super");
+  const tab = ({
+    href,
+    label,
+    icono,
+    soloAncho,
+  }: {
+    href: string;
+    label: string;
+    icono: string;
+    soloAncho?: boolean;
+  }) => {
+    const activo =
+      href === "/super" ? enSuper : href === "/mas" ? EN_MAS.includes(pathname) : pathname === href;
     return (
-      <li key={href} className="flex-1">
+      <li key={href} className={`flex-1 ${soloAncho ? "hidden md:block" : ""}`}>
         <Link
           href={href}
           aria-current={activo ? "page" : undefined}

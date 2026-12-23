@@ -94,6 +94,7 @@ de inicio"**. Queda como un ícono más, a pantalla completa.
 |---|---|---|
 | `DATABASE_URL` | La agrega sola la integración de Neon | Automático al conectar la base (paso 3) |
 | `AUTH_SECRET` | La generás vos (cualquier texto largo) | Vercel → Settings → Environment Variables |
+| `ANTHROPIC_API_KEY` | platform.claude.com (se cobra aparte de claude.ai) | Igual que la anterior. Opcional: solo para leer fotos de tickets |
 
 Para probar en tu computadora antes de subir a Vercel (opcional):
 
@@ -122,6 +123,20 @@ Estas fuentes son gratuitas y sin necesidad de API key, pero son datos
 públicos no oficiales — para uso personal andan perfecto; si en algún
 momento necesitás el precio exacto y garantizado de BYMA, herramientas
 como IOL o Rava tienen API propia (requieren cuenta).
+
+## Cómo funciona la comparación de supermercados
+
+- **Precios**: se consultan en las tiendas online de Coto, Carrefour, Jumbo,
+  Disco, Vea, Día y ChangoMás por código de barras, y se guardan 6 horas.
+- **Promos**: se leen de los sitios de Santander y Coto. Las que falten se
+  cargan a mano en la pestaña Promos. No se suman entre sí.
+- **Recomendación**: mira los próximos 7 días (`lib/super/calculo.ts`), con
+  topes, mínimos de compra y ofertas por cantidad.
+- **Tickets**: la foto se manda a la API de Claude para leerla y no se guarda.
+
+Son datos públicos no oficiales: si un súper cambia su sitio, hay que ajustar
+`lib/super/fuentes.ts` o `lib/super/promos.ts`. Si la base ya existía, las
+tablas se crean con `db/migraciones/003_supermercado.sql`.
 
 ## Seguridad de las cuentas
 
