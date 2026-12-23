@@ -12,7 +12,8 @@ import {
 import { plata } from "@/lib/compartido/formato";
 import { PASILLOS, type Pasillo } from "@/lib/super/pasillos";
 import { nombreSuper } from "@/lib/super/tipos";
-import type { Encontrado, ItemCarrito } from "@/lib/super/tipos";
+import type { Encontrado, ItemCarrito, SuperId } from "@/lib/super/tipos";
+import ElegirSupers from "./ElegirSupers";
 import Foto from "./Foto";
 import IconoPasillo from "./IconoPasillo";
 import Insignia from "./Insignia";
@@ -22,10 +23,13 @@ type Estante = { pasillo: Pasillo; texto: string };
 
 export default function Tienda({
   carrito,
+  supers,
   habituales,
   comparacion,
 }: {
   carrito: ItemCarrito[];
+  /** Con cuáles se compara. */
+  supers: SuperId[];
   /** Productos que por frecuencia ya toca reponer y no están en el carrito. */
   habituales: { id: string; cantidad: number; nombre: string }[];
   comparacion: React.ReactNode;
@@ -43,7 +47,7 @@ export default function Tienda({
   const changuito = useRef<HTMLElement>(null);
 
   const buscado = texto.trim().length >= 3 ? texto : (estante?.texto ?? "");
-  const busqueda = useBusqueda(buscado);
+  const busqueda = useBusqueda(buscado, undefined, supers);
 
   const ejecutar = (accion: () => Promise<Resultado>, antes?: () => void) =>
     iniciar(async () => {
@@ -132,6 +136,8 @@ export default function Tienda({
             })}
           </ul>
         </nav>
+
+        <ElegirSupers elegidos={supers} />
       </div>
 
       {error && (
@@ -329,7 +335,7 @@ function Gondola({
         {fallo
           ? "No se pudo buscar. Probá de nuevo."
           : buscando
-            ? "Recorriendo los siete súper…"
+            ? "Recorriendo los súper…"
             : resultados.length === 0
               ? "No hay resultados. Probá con menos palabras."
               : sinRespuesta.length > 0

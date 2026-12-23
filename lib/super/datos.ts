@@ -38,6 +38,18 @@ export async function obtenerMedios(): Promise<MedioId[]> {
   return filas.map((f) => f.medio);
 }
 
+/** Los súper que comparo: todos menos los que saqué. */
+export const obtenerSupers = cache(async (): Promise<SuperId[]> => {
+  const todos = SUPERS.map((s) => s.id);
+  const hogar = await obtenerHogar();
+  if (!hogar) return todos;
+  const filas = (await sql`
+    select super from super_excluidos where user_id = ${hogar.yo.id}
+  `) as { super: SuperId }[];
+  const elegidos = todos.filter((s) => !filas.some((f) => f.super === s));
+  return elegidos.length > 0 ? elegidos : todos;
+});
+
 /** Cuánto usé este mes del tope de cada promo. */
 export async function obtenerUsados(): Promise<Record<string, number>> {
   const hogar = await obtenerHogar();
@@ -52,8 +64,9 @@ export async function obtenerUsados(): Promise<Record<string, number>> {
 export async function obtenerPromos() {
   if (!(await obtenerHogar())) return { promos: [], avisos: [], santanderLeidas: null };
   const hoy = hoyArgentina();
+  const supers = await obtenerSupers();
   const [oficiales, propias] = await Promise.all([
-    promosOficiales(hoy),
+    promosOficiales(hoy, supers),
     sql`
       select id, super, nombre, medio, porcentaje::float8 as porcentaje, dias,
              desde::text as desde, hasta::text as hasta, tope::float8 as tope,
@@ -94,7 +107,7 @@ export async function obtenerPromos() {
   }));
   return {
     promos: [...oficiales.promos, ...manuales].filter(
-      (p) => !p.hasta || p.hasta >= hoy
+      (p) => supers.includes(p.super) && (!p.hasta || p.hasta >= hoy)
     ),
     avisos: oficiales.avisos,
     santanderLeidas: oficiales.santanderLeidas,
@@ -104,6 +117,7 @@ export async function obtenerPromos() {
 /** Un código interno (fiambre, verdura) se guarda como "jumbo:2593…". */
 const esInterno = (ean: string) => ean.includes(":");
 
+/** Precios en los súper elegidos; a los demás no se les consulta. */
 export async function obtenerPrecios(productos: Producto[]): Promise<{
   precios: Precios;
   /** Súper que no respondieron: puede haber precios viejos o ninguno. */
@@ -113,6 +127,7 @@ export async function obtenerPrecios(productos: Producto[]): Promise<{
   if (!(await obtenerHogar()) || productos.length === 0) {
     return { precios: {}, sinRespuesta: [], consultado: null };
   }
+  const supers = await obtenerSupers();
   const ids = productos.map((p) => p.id);
   const equivalencias = (await sql`
     select producto_id, super, codigo from super_equivalencias
@@ -126,12 +141,12 @@ export async function obtenerPrecios(productos: Producto[]): Promise<{
 
   const codigos = [
     ...new Set(
-      SUPERS.flatMap((s) => productos.flatMap((p) => codigoDe(s.id, p) ?? []))
+      supers.flatMap((s) => productos.flatMap((p) => codigoDe(s, p) ?? []))
     ),
   ];
   const guardados = (await sql`
     select super, codigo, dato, consultado_en from super_precios
-    where codigo = any(${codigos}::text[])
+    where codigo = any(${codigos}::text[]) and super = any(${supers}::text[])
   `) as {
     super: SuperId;
     codigo: string;
@@ -149,7 +164,7 @@ export async function obtenerPrecios(productos: Producto[]): Promise<{
   const sinRespuesta: SuperId[] = [];
   const nuevos: { super: SuperId; codigo: string; dato: Precio | null }[] = [];
   await Promise.all(
-    SUPERS.map(async ({ id: s }) => {
+    supers.map(async (s) => {
       const vencidos = [
         ...new Set(productos.flatMap((p) => codigoDe(s, p) ?? [])),
       ].filter((c) => {
@@ -183,7 +198,7 @@ export async function obtenerPrecios(productos: Producto[]): Promise<{
 
   const precios: Precios = {};
   let masViejo = Infinity;
-  for (const { id: s } of SUPERS) {
+  for (const s of supers) {
     const columna: Record<string, Precio | null> = {};
     for (const p of productos) {
       const codigo = codigoDe(s, p);

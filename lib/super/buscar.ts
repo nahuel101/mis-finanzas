@@ -1,7 +1,6 @@
 import "server-only";
 import { esCodigoInterno, esEan } from "./codigos";
 import { buscarCodigos, buscarTexto } from "./fuentes";
-import { SUPERS } from "./tipos";
 import type { Encontrado, Precio, SuperId } from "./tipos";
 
 /** Sin acentos, espacios ni puntos: "1kg" y "1 Kg." quedan iguales. */
@@ -9,15 +8,16 @@ const compactar = (t: string) =>
   t.normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
 
 /**
- * Busca en todos los súper (o en uno) y junta los resultados por código de
+ * Busca en esos súper y junta los resultados por código de
  * barras. Primero van los que coinciden con más palabras y, entre esos, los que
  * se consiguen en más lugares.
  */
 export async function buscarProductos(
   texto: string,
+  supers: SuperId[],
+  /** Con uno solo elegido a mano, los códigos van sin el prefijo de la cadena. */
   soloEn?: SuperId
 ): Promise<{ resultados: Encontrado[]; sinRespuesta: SuperId[] }> {
-  const supers = soloEn ? [soloEn] : SUPERS.map((s) => s.id);
   const res = await Promise.allSettled(
     supers.map(
       async (s): Promise<Precio[]> =>

@@ -133,6 +133,8 @@ export interface Opcion extends Compra {
   comparable: number;
   /** La mejor promo del día que no se alcanza por el mínimo de compra. */
   casi: { promo: Promo; falta: number } | null;
+  /** Sin promo aplicada: la mejor que vale ese día pero acá no descuenta nada. */
+  anulada: { promo: Promo; motivo: "ofertas" | "tope" } | null;
 }
 
 export interface Dividida {
@@ -208,6 +210,7 @@ export function analizar(
       completar,
       comparable: redondear(compra.total + completar),
       casi: null,
+      anulada: null,
     };
   }
 
@@ -236,8 +239,15 @@ export function analizar(
         .filter((o) => o.faltaMinimo > 0)
         .filter((o) => !mejor.promo || o.promo!.porcentaje > mejor.promo.porcentaje)
         .sort((a, b) => a.faltaMinimo - b.faltaMinimo)[0];
+      const nula = ops
+        .filter((o) => o.promo && o.subtotal > 0 && o.faltaMinimo === 0 && o.descuento === 0)
+        .sort((a, b) => b.promo!.porcentaje - a.promo!.porcentaje)[0];
       todas.push({
         ...mejor,
+        anulada:
+          !mejor.promo && nula
+            ? { promo: nula.promo!, motivo: nula.base === 0 ? "ofertas" : "tope" }
+            : null,
         casi: inalcanzable
           ? { promo: inalcanzable.promo!, falta: inalcanzable.faltaMinimo }
           : null,
@@ -255,7 +265,16 @@ export function analizar(
   }
 
   const ranking = activos
-    .map((s) => mejorDe(todas.filter((o) => o.super === s)))
+    .map((s) => {
+      const suyas = todas.filter((o) => o.super === s);
+      const mejor = mejorDe(suyas);
+      if (mejor.promo) return mejor;
+      // Sin promo da lo mismo cualquier día: se explica la mejor de la semana.
+      const [anulada = null] = suyas
+        .flatMap((o) => o.anulada ?? [])
+        .sort((a, b) => b.promo.porcentaje - a.promo.porcentaje);
+      return { ...mejor, anulada };
+    })
     .sort((a, b) => a.comparable - b.comparable);
   const porDia = fechas.map((f) => mejorDe(todas.filter((o) => o.fecha === f)));
 

@@ -26,6 +26,7 @@ const nombres = (items: ItemCarrito[]) => items.map((i) => i.nombre).join(", ");
 
 export default function Comparacion({
   carrito,
+  supers,
   precios,
   analisis,
   hoy,
@@ -34,6 +35,8 @@ export default function Comparacion({
   avisosPromos,
 }: {
   carrito: ItemCarrito[];
+  /** Los elegidos para comparar. */
+  supers: SuperId[];
   precios: Precios;
   analisis: Analisis;
   hoy: string;
@@ -45,12 +48,13 @@ export default function Comparacion({
   const [pendiente, iniciar] = useTransition();
   const { ranking, porDia, dividida, sinPrecio } = analisis;
   const mejor = ranking[0];
+  const columnas = SUPERS.filter((s) => supers.includes(s.id));
 
   const avisos = [
     sinRespuesta.length > 0 &&
       `No respondió ${sinRespuesta.map(nombreSuper).join(", ")}: sus precios pueden faltar o ser viejos.`,
     ...avisosPromos,
-    sinPrecio.length > 0 && `Sin precio en ningún súper: ${nombres(sinPrecio)}.`,
+    sinPrecio.length > 0 && `Sin precio en los súper que elegiste: ${nombres(sinPrecio)}.`,
   ].filter(Boolean);
 
   const pie = (
@@ -153,16 +157,21 @@ export default function Comparacion({
             return (
               <li
                 key={o.fecha}
-                className={`relative flex flex-col items-start gap-1.5 rounded-xl border-2 bg-surface p-2.5 ${gana ? "border-cartel" : "border-border"}`}
+                className={`relative flex flex-col items-start gap-1.5 rounded-xl border-2 bg-surface p-2 ${gana ? "border-cartel" : "border-border"}`}
               >
                 <p className="text-xs font-medium text-mist">
                   {o.fecha === hoy ? "Hoy" : DIAS[diaSemana(o.fecha)]} {fechaCorta(o.fecha)}
                 </p>
-                <Insignia id={o.super} />
+                <Insignia id={o.super} className="text-[11px] tracking-tight" />
                 <p className="font-mono-num font-bold text-paper">{plata(o.comparable)}</p>
                 {o.promo ? (
                   <span className="rounded bg-oferta px-1.5 text-xs font-bold leading-5 text-white">
                     −{o.promo.porcentaje}%
+                  </span>
+                ) : o.anulada ? (
+                  <span className="text-xs leading-snug text-mist">
+                    <s>{o.anulada.promo.porcentaje}%</s>{" "}
+                    {o.anulada.motivo === "ofertas" ? "Ya están en oferta" : "Tope ya usado"}
                   </span>
                 ) : (
                   <span className="text-xs leading-5 text-mist">Sin promo</span>
@@ -185,13 +194,16 @@ export default function Comparacion({
       <div>
         <h2 className="mb-3 text-xl font-bold text-paper">Precio por producto, sin promo bancaria</h2>
         <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
-          <table className="w-full min-w-[40rem] border-collapse text-sm">
+          <table
+            className="w-full border-collapse text-sm"
+            style={{ minWidth: `${8 + columnas.length * 4.6}rem` }}
+          >
             <thead>
               <tr className="border-b border-border text-xs text-mist">
                 <th scope="col" className="sticky left-0 z-10 bg-surface p-2.5 text-left font-normal">
                   Producto
                 </th>
-                {SUPERS.map((s) => (
+                {columnas.map((s) => (
                   <th key={s.id} scope="col" className="px-1.5 py-2.5 text-right font-normal">
                     <Insignia id={s.id} />
                   </th>
@@ -200,7 +212,7 @@ export default function Comparacion({
             </thead>
             <tbody className="divide-y divide-border">
               {carrito.map((i) => {
-                const costos = SUPERS.flatMap((s) => {
+                const costos = columnas.flatMap((s) => {
                   const p = precios[s.id]?.[i.id];
                   return p ? [importe(p, i.cantidad)] : [];
                 });
@@ -217,7 +229,7 @@ export default function Comparacion({
                         × {i.cantidad.toLocaleString("es-AR")}
                       </span>
                     </th>
-                    {SUPERS.map((s) => {
+                    {columnas.map((s) => {
                       const p = precios[s.id]?.[i.id];
                       if (!p) {
                         return (
@@ -337,6 +349,11 @@ export default function Comparacion({
   );
 }
 
+const porQueNo = ({ promo, motivo }: NonNullable<Opcion["anulada"]>) =>
+  motivo === "ofertas"
+    ? `El ${detallePromo(promo)} no se suma: estos productos ya están en oferta.`
+    : `Ya usaste todo el tope del ${detallePromo(promo)}.`;
+
 function Recomendada({
   o,
   hoy,
@@ -375,6 +392,8 @@ function Recomendada({
             <strong>{plata(o.descuento)}</strong> con {detallePromo(o.promo)}
             {CANAL[o.promo.canal] && `, ${CANAL[o.promo.canal]}`}.
           </p>
+        ) : o.anulada ? (
+          <p>{porQueNo(o.anulada)}</p>
         ) : (
           <p>Ninguna de tus promos mejora este precio en los próximos 7 días.</p>
         )}
@@ -410,6 +429,8 @@ function Fila({ o, hoy, mejor }: { o: Opcion; hoy: string; mejor: Opcion }) {
               {detallePromo(o.promo)}: −{plata(o.descuento)}
               {o.topeado && " (tope)"}
             </span>
+          ) : o.anulada ? (
+            porQueNo(o.anulada)
           ) : (
             "Sin promo que aplique"
           )}

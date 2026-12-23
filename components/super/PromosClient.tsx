@@ -14,12 +14,13 @@ import {
 import { parseMonto } from "@/lib/compartido/calculos";
 import { fechaCorta, plata } from "@/lib/compartido/formato";
 import { DIAS, MEDIOS, SUPERS, nombreMedio } from "@/lib/super/tipos";
-import type { MedioId, Promo } from "@/lib/super/tipos";
+import type { MedioId, Promo, SuperId } from "@/lib/super/tipos";
 
 const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0];
 
 export default function PromosClient({
   promos,
+  supers,
   medios,
   usados,
   avisos,
@@ -27,6 +28,8 @@ export default function PromosClient({
   hoy,
 }: {
   promos: Promo[];
+  /** Los elegidos para comparar. */
+  supers: SuperId[];
   medios: MedioId[];
   usados: Record<string, number>;
   avisos: string[];
@@ -86,7 +89,7 @@ export default function PromosClient({
           </button>
         </div>
         <p className="mb-3 mt-1 text-xs text-mist">
-          Se leen de los sitios de Santander y Coto.
+          Son las de los súper que elegiste en Comprar. Se leen de los sitios de Santander y Coto.
           {santanderLeidas &&
             ` Las de Santander, el ${new Date(santanderLeidas).toLocaleDateString("es-AR", {
               day: "numeric",
@@ -113,7 +116,7 @@ export default function PromosClient({
       </section>
 
       <Modal open={agregando} onClose={() => setAgregando(false)} title="Agregar promo">
-        <FormPromo hoy={hoy} onListo={() => setAgregando(false)} />
+        <FormPromo hoy={hoy} supers={supers} onListo={() => setAgregando(false)} />
       </Modal>
     </div>
   );
@@ -206,7 +209,15 @@ function Tarjeta({
   );
 }
 
-function FormPromo({ hoy, onListo }: { hoy: string; onListo: () => void }) {
+function FormPromo({
+  hoy,
+  supers,
+  onListo,
+}: {
+  hoy: string;
+  supers: SuperId[];
+  onListo: () => void;
+}) {
   const [dias, setDias] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [guardando, iniciar] = useTransition();
@@ -247,7 +258,7 @@ function FormPromo({ hoy, onListo }: { hoy: string; onListo: () => void }) {
         <label className={etiqueta}>
           Súper
           <select name="super" className={campo}>
-            {SUPERS.map((s) => (
+            {SUPERS.filter((s) => supers.includes(s.id)).map((s) => (
               <option key={s.id} value={s.id}>
                 {s.nombre}
               </option>

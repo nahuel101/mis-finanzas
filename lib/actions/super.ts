@@ -181,6 +181,33 @@ export async function cambiarMedio(medio: string, activo: boolean): Promise<Resu
   return OK;
 }
 
+/** Suma o saca un súper de los que comparo. Siempre queda al menos uno. */
+export async function cambiarSuper(id: string, activo: boolean): Promise<Resultado> {
+  const hogar = await obtenerHogar();
+  if (!hogar) return SIN_SESION;
+  if (!esSuper(id)) return { error: "Súper inválido." };
+  if (activo) {
+    await sql`
+      delete from super_excluidos where user_id = ${hogar.yo.id} and super = ${id}
+    `;
+  } else {
+    const otros = SUPERS.map((s) => s.id).filter((s) => s !== id);
+    const filas = await sql`
+      insert into super_excluidos (user_id, super)
+      select ${hogar.yo.id}::uuid, ${id}::text
+      where (
+        select count(*) from super_excluidos
+        where user_id = ${hogar.yo.id} and super = any(${otros}::text[])
+      ) < ${otros.length}::int
+      on conflict (user_id, super) do update set super = excluded.super
+      returning super
+    `;
+    if (filas.length === 0) return { error: "Tiene que quedar al menos un súper." };
+  }
+  refrescar();
+  return OK;
+}
+
 export async function guardarUsado(promo: string, monto: number): Promise<Resultado> {
   const hogar = await obtenerHogar();
   if (!hogar) return SIN_SESION;

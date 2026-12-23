@@ -8,11 +8,14 @@ type Respuesta = { resultados: Encontrado[]; sinRespuesta: SuperId[] };
 /** Lo ya buscado en esta visita, para volver a un estante sin esperar. */
 const vistas = new Map<string, Respuesta>();
 
-/** Busca en los súper mientras cambia el texto. Nunca devuelve resultados de otra búsqueda. */
-export function useBusqueda(texto: string, soloEn?: SuperId) {
+/**
+ * Busca en los súper elegidos, o en uno, mientras cambia el texto. Nunca devuelve
+ * resultados de otra búsqueda ni de otra elección de súper.
+ */
+export function useBusqueda(texto: string, soloEn?: SuperId, elegidos?: SuperId[]) {
   const q = texto.trim();
   const activa = q.length >= 3;
-  const clave = `${soloEn ?? ""}|${q.toLowerCase()}`;
+  const clave = `${soloEn ?? elegidos?.join() ?? ""}|${q.toLowerCase()}`;
   const [respuesta, setRespuesta] = useState<(Respuesta & { clave: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
 

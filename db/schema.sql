@@ -229,6 +229,13 @@ create table if not exists super_medios (
   primary key (user_id, medio)
 );
 
+-- Súper que cada persona no quiere comparar. Sin filas: se comparan todos.
+create table if not exists super_excluidos (
+  user_id uuid not null references users (id) on delete cascade,
+  super text not null,
+  primary key (user_id, super)
+);
+
 -- Promociones cargadas a mano (las oficiales se leen en vivo).
 create table if not exists super_promos (
   id uuid primary key default gen_random_uuid(),

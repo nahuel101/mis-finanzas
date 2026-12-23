@@ -86,14 +86,14 @@ function leerSantander(s: SuperId, datos: RespuestaSantander): Promo[] {
  * buena queda en la base (super_precios, código "santander") y se usa cuando el
  * banco no contesta. `npm run promos` la renueva desde una computadora.
  */
-async function deSantander(hoy: string): Promise<{
+async function deSantander(hoy: string, elegidos: SuperId[]): Promise<{
   promos: Promo[];
   fallas: string[];
   /** Fecha de la copia más vieja en uso. */
   leidas: string | null;
   desactualizadas: boolean;
 }> {
-  const supers = Object.keys(EN_SANTANDER) as SuperId[];
+  const supers = (Object.keys(EN_SANTANDER) as SuperId[]).filter((s) => elegidos.includes(s));
   const filas = (await sql`
     select super, codigo, dato, consultado_en from super_precios
     where codigo in ('santander', 'santander-fallo')
@@ -168,7 +168,7 @@ async function deSantander(hoy: string): Promise<{
   return {
     promos,
     fallas,
-    leidas: copias.size ? new Date(ahora - masVieja).toISOString() : null,
+    leidas: promos.length > 0 ? new Date(ahora - masVieja).toISOString() : null,
     desactualizadas: vencieron || masVieja > UNA_SEMANA_MS,
   };
 }
@@ -239,18 +239,20 @@ async function deCoto(): Promise<Promo[]> {
   return [...unidas, ...online];
 }
 
-/** Promos oficiales y avisos sobre lo que no se pudo leer o quedó viejo. */
-export async function promosOficiales(hoy: string): Promise<{
+/** Promos oficiales de esos súper y avisos sobre lo que no se pudo leer o quedó viejo. */
+export async function promosOficiales(hoy: string, supers: SuperId[]): Promise<{
   promos: Promo[];
   avisos: string[];
   santanderLeidas: string | null;
 }> {
   const [santander, coto] = await Promise.all([
-    deSantander(hoy),
-    deCoto().catch((e) => {
-      console.error("Promos de Comunidad Coto:", e);
-      return null;
-    }),
+    deSantander(hoy, supers),
+    supers.includes("coto")
+      ? deCoto().catch((e) => {
+          console.error("Promos de Comunidad Coto:", e);
+          return null;
+        })
+      : [],
   ]);
   const fallas = [...santander.fallas, ...(coto ? [] : ["Comunidad Coto"])];
   const avisos: string[] = [];

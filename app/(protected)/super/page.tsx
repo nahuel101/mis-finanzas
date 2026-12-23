@@ -11,6 +11,7 @@ import {
   obtenerPrecios,
   obtenerProductos,
   obtenerPromos,
+  obtenerSupers,
   obtenerTickets,
   obtenerUsados,
 } from "@/lib/super/datos";
@@ -18,10 +19,11 @@ import {
 export const maxDuration = 30;
 
 export default async function SuperPage() {
-  const [carrito, tickets, productos] = await Promise.all([
+  const [carrito, tickets, productos, supers] = await Promise.all([
     obtenerCarrito(),
     obtenerTickets(),
     obtenerProductos(),
+    obtenerSupers(),
   ]);
   const enCarrito = new Set(carrito.map((i) => i.id));
   const habituales = calcularConsumo(tickets, productos, hoyArgentina())
@@ -35,12 +37,13 @@ export default async function SuperPage() {
   return (
     <Tienda
       carrito={carrito}
+      supers={supers}
       habituales={habituales}
       comparacion={
         carrito.length > 0 && (
           <Suspense
             fallback={
-              <p className="py-10 text-center text-sm text-mist">Consultando los siete súper…</p>
+              <p className="py-10 text-center text-sm text-mist">Consultando {supers.length} súper…</p>
             }
           >
             <Resultado />
@@ -53,12 +56,13 @@ export default async function SuperPage() {
 
 async function Resultado() {
   const carrito = await obtenerCarrito();
-  const [{ precios, sinRespuesta, consultado }, { promos, avisos }, medios, usados] =
+  const [{ precios, sinRespuesta, consultado }, { promos, avisos }, medios, usados, supers] =
     await Promise.all([
       obtenerPrecios(carrito),
       obtenerPromos(),
       obtenerMedios(),
       obtenerUsados(),
+      obtenerSupers(),
     ]);
   const hoy = hoyArgentina();
   return (
@@ -73,6 +77,7 @@ async function Resultado() {
       )}
       <Comparacion
         carrito={carrito}
+        supers={supers}
         precios={precios}
         analisis={analizar(carrito, precios, promos, medios, usados, hoy)}
         hoy={hoy}
