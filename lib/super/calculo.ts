@@ -41,6 +41,10 @@ export function importe(p: Precio, cantidad: number): number {
 const conOferta = (p: Precio, cantidad: number) =>
   p.rebajado || (p.oferta !== null && cantidad >= p.oferta.cada);
 
+/** Precio sin oferta sobre el que corre esa promo, o null si la oferta queda. */
+const reemplazo = (p: Precio, promo: Promo | null) =>
+  promo?.reemplazaOfertas ? (p.sinOferta ?? null) : null;
+
 export interface Compra {
   /** Total en caja, con ofertas del súper y sin promo bancaria. */
   subtotal: number;
@@ -66,6 +70,13 @@ export function comprar(
   let subtotal = 0;
   let base = 0;
   for (const { precio, cantidad } of items) {
+    const entero = reemplazo(precio, promo);
+    if (entero !== null) {
+      lista += entero * cantidad;
+      subtotal += entero * cantidad;
+      base += entero * cantidad;
+      continue;
+    }
     const costo = importe(precio, cantidad);
     lista += precio.precio * cantidad;
     subtotal += costo;
@@ -127,6 +138,12 @@ export interface Opcion extends Compra {
   fecha: string;
   promo: Promo | null;
   faltantes: ItemCarrito[];
+  /** Productos que pierden su oferta porque la promo la reemplaza. */
+  sinSuOferta: ItemCarrito[];
+  /** Total sin usar promos, con las ofertas del súper. */
+  habitual: number;
+  /** Sin promo: día de la semana en que una promo automática lo encarece. */
+  evitar: number | null;
   /** Costo de comprar lo que falta donde esté más barato. */
   completar: number;
   /** Para ordenar: total de este súper + completar los faltantes. */
@@ -192,10 +209,17 @@ export function analizar(
   ): Opcion {
     const lineas: { precio: Precio; cantidad: number }[] = [];
     const faltantes: ItemCarrito[] = [];
+    const sinSuOferta: ItemCarrito[] = [];
     for (const i of pedidos) {
       const precio = precios[s]?.[i.id];
-      if (precio) lineas.push({ precio, cantidad: i.cantidad });
-      else faltantes.push(i);
+      if (!precio) {
+        faltantes.push(i);
+        continue;
+      }
+      lineas.push({ precio, cantidad: i.cantidad });
+      if (reemplazo(precio, promo) !== null && conOferta(precio, i.cantidad)) {
+        sinSuOferta.push(i);
+      }
     }
     const compra = comprar(lineas, promo, usadoDe(promo, fecha));
     const completar = redondear(
@@ -207,6 +231,9 @@ export function analizar(
       fecha,
       promo,
       faltantes,
+      sinSuOferta,
+      habitual: comprar(lineas, null).total,
+      evitar: null,
       completar,
       comparable: redondear(compra.total + completar),
       casi: null,
@@ -227,13 +254,25 @@ export function analizar(
 
   // Mejor alternativa por súper y día (las promos no se acumulan entre sí).
   const todas: Opcion[] = [];
-  const candidatas: { super: SuperId; fecha: string; promo: Promo | null }[] = [];
+  const candidatas: { super: SuperId; fecha: string; promo: Promo | null; evitar: number | null }[] = [];
   for (const s of activos) {
+    // Una promo que se aplica sola no deja comprar ese día sin ella.
+    const automatica = (fecha: string) =>
+      promos.some(
+        (p) =>
+          p.super === s &&
+          p.reemplazaOfertas &&
+          promoVale(p, fecha, medios) &&
+          opcion(s, fecha, p, conPrecio).sinSuOferta.length > 0
+      );
+    const diaMalo = fechas.find(automatica);
+    const evitar = diaMalo ? diaSemana(diaMalo) : null;
     for (const fecha of fechas) {
       const validas = promos.filter(
         (p) => p.super === s && promoVale(p, fecha, medios)
       );
-      const ops = [null, ...validas].map((p) => opcion(s, fecha, p, conPrecio));
+      const posibles = automatica(fecha) ? validas : [null, ...validas];
+      const ops = posibles.map((p) => opcion(s, fecha, p, conPrecio));
       const mejor = mejorDe(ops.filter((o) => o.faltaMinimo === 0));
       const inalcanzable = ops
         .filter((o) => o.faltaMinimo > 0)
@@ -244,6 +283,7 @@ export function analizar(
         .sort((a, b) => b.promo!.porcentaje - a.promo!.porcentaje)[0];
       todas.push({
         ...mejor,
+        evitar: mejor.promo ? null : evitar,
         anulada:
           !mejor.promo && nula
             ? { promo: nula.promo!, motivo: nula.base === 0 ? "ofertas" : "tope" }
@@ -252,10 +292,10 @@ export function analizar(
           ? { promo: inalcanzable.promo!, falta: inalcanzable.faltaMinimo }
           : null,
       });
-      for (const promo of [null, ...validas]) {
+      for (const promo of posibles) {
         // La misma promo otro día da lo mismo: alcanza con la primera fecha.
         if (!candidatas.some((c) => c.super === s && c.promo === promo)) {
-          candidatas.push({ super: s, fecha, promo });
+          candidatas.push({ super: s, fecha, promo, evitar: promo ? null : evitar });
         }
       }
     }
@@ -285,6 +325,10 @@ export function analizar(
   const unitario = (c: (typeof candidatas)[number], i: ItemCarrito) => {
     const p = precios[c.super]?.[i.id];
     if (!p) return Infinity;
+    const entero = reemplazo(p, c.promo);
+    if (entero !== null) {
+      return entero * i.cantidad * (1 - c.promo!.porcentaje / 100);
+    }
     const alcanza =
       c.promo && !(c.promo.excluyeOfertas && conOferta(p, i.cantidad));
     return (
@@ -304,8 +348,8 @@ export function analizar(
         else (ua <= ub ? itemsA : itemsB).push(i);
       }
       if (!itemsA.length || !itemsB.length) continue;
-      const a = opcion(ca.super, ca.fecha, ca.promo, itemsA);
-      const b = opcion(cb.super, cb.fecha, cb.promo, itemsB);
+      const a = { ...opcion(ca.super, ca.fecha, ca.promo, itemsA), evitar: ca.evitar };
+      const b = { ...opcion(cb.super, cb.fecha, cb.promo, itemsB), evitar: cb.evitar };
       if (a.faltaMinimo > 0 || b.faltaMinimo > 0) continue;
       const total = redondear(
         a.total +

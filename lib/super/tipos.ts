@@ -59,6 +59,8 @@ export interface Precio {
   contenido?: Contenido | null;
   /** Tiene algún descuento del súper (importa si la promo lo excluye). */
   rebajado: boolean;
+  /** Precio sin su oferta, si es de las que reemplaza una promo con `reemplazaOfertas`. */
+  sinOferta?: number | null;
 }
 
 export interface Promo {
@@ -78,6 +80,8 @@ export interface Promo {
   canal: "sucursal" | "online" | "ambos";
   /** No alcanza a los productos que ya tienen oferta del súper. */
   excluyeOfertas: boolean;
+  /** Ese día se aplica sola y ocupa el lugar de la oferta común, aunque descuente menos. */
+  reemplazaOfertas?: boolean;
   /** Requisito extra que la app no puede verificar (ej. plan sueldo). */
   condicion: string | null;
   origen: "santander" | "coto" | "manual";

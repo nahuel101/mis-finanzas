@@ -23,6 +23,13 @@ function cuando(fecha: string, hoy: string) {
   return fecha === hoy ? `hoy, ${dia}` : `el ${dia} ${fechaCorta(fecha)}`;
 }
 
+const cualquierDia = (o: Opcion) =>
+  o.evitar === null ? "cualquier día" : `cualquier día menos el ${DIAS_LARGOS[o.evitar]}`;
+
+/** Aviso de los productos que ese día pierden una oferta por la promo. */
+const pierdeOferta = (o: Opcion) =>
+  `Ese día el ${o.promo!.porcentaje}% reemplaza la oferta de ${nombres(o.sinSuOferta)}`;
+
 const nombres = (items: ItemCarrito[]) => items.map((i) => i.nombre).join(", ");
 
 export default function Comparacion({
@@ -115,7 +122,7 @@ export default function Comparacion({
     grupo.costo += barato.costo;
     aparte.set(barato.super, grupo);
   }
-  const sinPromos = Math.min(...ranking.map((o) => o.subtotal + o.completar));
+  const sinPromos = Math.min(...ranking.map((o) => o.habitual + o.completar));
 
   return (
     <section aria-label="Dónde conviene comprar" className="flex min-w-0 flex-col gap-8">
@@ -142,7 +149,7 @@ export default function Comparacion({
             ].map(({ o, items }) => (
               <div key={o.super} className="text-sm">
                 <p className="text-paper">
-                  <Insignia id={o.super} /> {o.promo ? cuando(o.fecha, hoy) : "cualquier día"}:{" "}
+                  <Insignia id={o.super} /> {o.promo ? cuando(o.fecha, hoy) : cualquierDia(o)}:{" "}
                   <span className="font-mono-num">{plata(o.total)}</span>
                 </p>
                 {o.promo && <p className="text-xs text-sage">{detallePromo(o.promo)}</p>}
@@ -197,6 +204,11 @@ export default function Comparacion({
                   </span>
                 ) : (
                   <span className="text-xs leading-5 text-mist">Sin promo</span>
+                )}
+                {o.sinSuOferta.length > 0 && (
+                  <span className="text-xs leading-snug text-mist">
+                    En vez de {o.sinSuOferta.length === 1 ? "1 oferta" : `${o.sinSuOferta.length} ofertas`}
+                  </span>
                 )}
               </li>
             );
@@ -413,7 +425,7 @@ function Recomendada({
           <p className="font-medium">Te conviene comprar en</p>
           <h2 className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-2xl font-bold">
             <Insignia id={o.super} className="text-2xl" />
-            {o.promo ? cuando(o.fecha, hoy) : "cualquier día"}
+            {o.promo ? cuando(o.fecha, hoy) : cualquierDia(o)}
           </h2>
         </div>
         {ahorroPromo > 0 && (
@@ -460,6 +472,12 @@ function Recomendada({
         {ahorroPromo > 0 && <p>El ahorro es contra lo más barato sin usar promos.</p>}
         {diferencia > 0 && <p>Son {plata(diferencia)} menos que en el súper más caro.</p>}
         {o.topeado && <p>Llegás al tope de la promo.</p>}
+        {o.sinSuOferta.length > 0 && <p>{pierdeOferta(o)}.</p>}
+        {o.evitar !== null && (
+          <p>
+            El {DIAS_LARGOS[o.evitar]} sale más: el descuento de Comunidad reemplaza ofertas mejores.
+          </p>
+        )}
         {o.promo?.excluyeOfertas && o.base < o.subtotal && (
           <p>La promo no alcanza a los productos en oferta: corre sobre {plata(o.base)}.</p>
         )}
@@ -475,7 +493,7 @@ function Fila({ o, hoy, mejor }: { o: Opcion; hoy: string; mejor: Opcion }) {
       <div className="min-w-0">
         <p className="text-sm text-paper">
           <Insignia id={o.super} className="mr-1 text-sm" />{" "}
-          <span className="text-mist">{o.promo ? cuando(o.fecha, hoy) : "cualquier día"}</span>
+          <span className="text-mist">{o.promo ? cuando(o.fecha, hoy) : cualquierDia(o)}</span>
         </p>
         <p className="mt-1.5 text-xs text-mist">
           {o.promo ? (
@@ -491,6 +509,7 @@ function Fila({ o, hoy, mejor }: { o: Opcion; hoy: string; mejor: Opcion }) {
           {o.casi &&
             ` · Con ${plata(o.casi.falta)} más de compra entra el ${detallePromo(o.casi.promo)}`}
         </p>
+        {o.sinSuOferta.length > 0 && <p className="text-xs text-mist">{pierdeOferta(o)}</p>}
         {o.faltantes.length > 0 && (
           <p className="text-xs text-mist">
             {o.faltantes.length === 1

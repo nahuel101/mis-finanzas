@@ -219,6 +219,7 @@ async function deCoto(): Promise<Promo[]> {
             minimo: 0,
             canal,
             excluyeOfertas: true,
+            reemplazaOfertas: true,
             condicion: null,
             origen: "coto",
           },

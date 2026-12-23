@@ -156,19 +156,34 @@ function leerCoto(datos: unknown): Precio[] {
 
     let precio = lista;
     let oferta: Precio["oferta"] = null;
+    // Coto marca así lo que ya está en oferta y no suma otras promos.
+    let deComunidad = false;
+    let noAcumula = /noacumulable/i.test(uno("sku.dtoPrice") ?? "");
     try {
       const descuentos = JSON.parse(uno("product.dtoDescuentos") ?? "[]") as {
         textoDescuento?: string;
         textoLlevando?: string;
+        textoPrecioRegular?: string;
+        imagenDescuento?: string;
         precioDesc?: string;
       }[];
       for (const d of descuentos) {
         const texto = d.textoDescuento ?? "";
+        if (/comunidad/i.test(d.imagenDescuento ?? "")) deComunidad = true;
+        // A veces el precio publicado ya viene rebajado del regular.
+        if (numeroCoto(d.textoPrecioRegular) > lista * 1.001) noAcumula = true;
         if (/comunidad|tci|tarjeta/i.test(texto)) continue;
         const porCantidad = leerOferta(texto);
         if (porCantidad) {
           const mejora = porCantidad.bonifica / porCantidad.cada;
           if (!oferta || mejora > oferta.bonifica / oferta.cada) oferta = porCantidad;
+        } else if (oferta && /^\+/.test(texto) && d.textoLlevando?.trim()) {
+          // Extra de Comunidad sobre la oferta por cantidad: trae el precio c/u final.
+          const final = numeroCoto(d.precioDesc);
+          const bonifica: number = oferta.cada * (1 - final / lista);
+          if (final > 0 && bonifica > oferta.bonifica) {
+            oferta = { texto: `${oferta.texto} ${texto}`, cada: oferta.cada, bonifica };
+          }
         } else if (!d.textoLlevando?.trim()) {
           const rebaja = numeroCoto(d.precioDesc);
           if (rebaja > 0 && rebaja < precio) precio = rebaja;
@@ -201,7 +216,9 @@ function leerCoto(datos: unknown): Precio[] {
           uno("product.cFormato") ?? ""
         ),
         oferta,
-        rebajado: precio < lista,
+        rebajado: noAcumula || precio < lista,
+        sinOferta:
+          (oferta || precio < lista) && !deComunidad && !noAcumula ? lista : null,
       },
     ];
   });
