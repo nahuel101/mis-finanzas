@@ -100,6 +100,21 @@ export default function Comparacion({
   }
 
   const masCaro = Math.max(...ranking.map((o) => o.comparable));
+  // Lo que no tiene el súper recomendado, agrupado por dónde sale menos.
+  const aparte = new Map<SuperId, { items: ItemCarrito[]; costo: number }>();
+  for (const i of mejor.faltantes) {
+    const [barato] = columnas
+      .flatMap((s) => {
+        const p = precios[s.id]?.[i.id];
+        return p ? [{ super: s.id, costo: importe(p, i.cantidad) }] : [];
+      })
+      .sort((a, b) => a.costo - b.costo);
+    if (!barato) continue;
+    const grupo = aparte.get(barato.super) ?? { items: [], costo: 0 };
+    grupo.items.push(i);
+    grupo.costo += barato.costo;
+    aparte.set(barato.super, grupo);
+  }
   const sinPromos = Math.min(...ranking.map((o) => o.subtotal + o.completar));
 
   return (
@@ -108,6 +123,7 @@ export default function Comparacion({
 
       <Recomendada
         o={mejor}
+        aparte={[...aparte]}
         hoy={hoy}
         ahorroPromo={sinPromos - mejor.comparable}
         diferencia={ranking.length > 1 ? masCaro - mejor.comparable : 0}
@@ -165,6 +181,11 @@ export default function Comparacion({
                 </p>
                 <Insignia id={o.super} className="text-[11px] tracking-tight" />
                 <p className="font-mono-num font-bold text-paper">{plata(o.comparable)}</p>
+                {o.faltantes.length > 0 && (
+                  <p className="text-xs leading-snug text-mist">
+                    Con {o.faltantes.length} de otro súper
+                  </p>
+                )}
                 {o.promo ? (
                   <span className="rounded bg-oferta px-1.5 text-xs font-bold leading-5 text-white">
                     −{o.promo.porcentaje}%
@@ -373,11 +394,14 @@ const porQueNo = ({ promo, motivo }: NonNullable<Opcion["anulada"]>) =>
 
 function Recomendada({
   o,
+  aparte,
   hoy,
   ahorroPromo,
   diferencia,
 }: {
   o: Opcion;
+  /** Lo que hay que comprar en otro súper porque este no lo tiene. */
+  aparte: [SuperId, { items: ItemCarrito[]; costo: number }][];
   hoy: string;
   ahorroPromo: number;
   diferencia: number;
@@ -400,12 +424,30 @@ function Recomendada({
         )}
       </div>
       <p className="font-mono-num mt-3 text-5xl font-extrabold leading-none tracking-tight sm:text-6xl">
-        {plata(o.total)}
+        {plata(o.comparable)}
       </p>
+      {aparte.length > 0 && (
+        <div className="mt-3 text-sm">
+          <p className="font-medium">Es el total de tu lista, en {aparte.length + 1} súper:</p>
+          <ul className="mt-1.5 flex flex-col gap-1.5">
+            <li>
+              <Insignia id={o.super} />{" "}
+              <strong className="font-mono-num">{plata(o.total)}</strong>
+            </li>
+            {aparte.map(([s, { items, costo }]) => (
+              <li key={s}>
+                <Insignia id={s} /> <strong className="font-mono-num">{plata(costo)}</strong> por{" "}
+                {nombres(items)}, que {nombreSuper(o.super)} no tiene
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="mt-4 flex max-w-prose flex-col gap-1 text-sm">
         {o.promo ? (
           <p>
-            Pagás {plata(o.subtotal)} en caja y te descuentan o reintegran{" "}
+            {aparte.length > 0 ? `En ${nombreSuper(o.super)} pagás` : "Pagás"} {plata(o.subtotal)} en
+            caja y te descuentan o reintegran{" "}
             <strong>{plata(o.descuento)}</strong> con {detallePromo(o.promo)}
             {CANAL[o.promo.canal] && `, ${CANAL[o.promo.canal]}`}.
           </p>
@@ -420,11 +462,6 @@ function Recomendada({
         {o.topeado && <p>Llegás al tope de la promo.</p>}
         {o.promo?.excluyeOfertas && o.base < o.subtotal && (
           <p>La promo no alcanza a los productos en oferta: corre sobre {plata(o.base)}.</p>
-        )}
-        {o.faltantes.length > 0 && (
-          <p>
-            No tiene {nombres(o.faltantes)}: comprarlo en otro súper suma {plata(o.completar)}.
-          </p>
         )}
       </div>
     </div>
