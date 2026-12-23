@@ -21,13 +21,16 @@ export default function PromosClient({
   promos,
   medios,
   usados,
-  fallas,
+  avisos,
+  santanderLeidas,
   hoy,
 }: {
   promos: Promo[];
   medios: MedioId[];
   usados: Record<string, number>;
-  fallas: string[];
+  avisos: string[];
+  /** Cuándo se leyeron las de Santander. */
+  santanderLeidas: string | null;
   hoy: string;
 }) {
   const [activos, setActivos] = useOptimistic(medios);
@@ -68,9 +71,9 @@ export default function PromosClient({
         <p className="mt-2 text-xs text-mist">Los marca cada uno: solo valen para tu cuenta.</p>
       </fieldset>
 
-      {(fallas.length > 0 || error) && (
+      {(avisos.length > 0 || error) && (
         <p role="alert" className="text-sm text-copper">
-          {error ?? `No se pudieron leer las promos de ${fallas.join(", ")}.`}
+          {error ?? avisos.join(" ")}
         </p>
       )}
 
@@ -82,7 +85,14 @@ export default function PromosClient({
           </button>
         </div>
         <p className="mb-3 mt-1 text-xs text-mist">
-          Se leen de los sitios de Santander y Coto. Confirmá en la app del banco antes de pagar.
+          Se leen de los sitios de Santander y Coto.
+          {santanderLeidas &&
+            ` Las de Santander, el ${new Date(santanderLeidas).toLocaleDateString("es-AR", {
+              day: "numeric",
+              month: "short",
+              timeZone: "America/Argentina/Buenos_Aires",
+            })}.`}{" "}
+          Confirmá en la app del banco antes de pagar.
         </p>
         <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {SUPERS.flatMap((s) =>

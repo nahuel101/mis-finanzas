@@ -1,20 +1,15 @@
 import "server-only";
+import { sql } from "@/lib/db";
 import { pedirJson } from "./fuentes";
+import ids from "./santander.json";
 import { nombreSuper } from "./tipos";
 import type { Promo, SuperId } from "./tipos";
 
 /** Identificador de cada súper en el buscador de beneficios de Santander. */
-const EN_SANTANDER: Record<SuperId, number> = {
-  coto: 131,
-  carrefour: 86,
-  jumbo: 245,
-  disco: 155,
-  vea: 524,
-  dia: 624,
-  changomas: 99,
-};
+const EN_SANTANDER: Record<SuperId, number> = ids;
 
 const SEIS_HORAS = 6 * 3600;
+const UNA_SEMANA_MS = 7 * 24 * 3600 * 1000;
 const DIAS_EN = [
   "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
 ] as const;
@@ -34,6 +29,8 @@ type BeneficioSantander = Record<(typeof DIAS_EN)[number], boolean> & {
   frecuency: { code: string } | null;
 };
 
+type RespuestaSantander = { items?: BeneficioSantander[] };
+
 const sinHtml = (t: string | null) =>
   (t ?? "")
     .replace(/<[^>]+>/g, " ")
@@ -50,12 +47,7 @@ function textoCondicion(v: unknown): string | null {
   return description?.trim() || "Condición especial";
 }
 
-async function deSantander(s: SuperId): Promise<Promo[]> {
-  const datos = (await pedirJson(
-    `https://www.santander.com.ar/bff-benefits/brands/${EN_SANTANDER[s]}`,
-    SEIS_HORAS
-  )) as { items?: BeneficioSantander[] };
-
+function leerSantander(s: SuperId, datos: RespuestaSantander): Promo[] {
   return (datos.items ?? [])
     .filter((b) => b.benefitType?.code === "A" && (b.customerDiscount ?? 0) > 0)
     .map((b) => {
@@ -87,6 +79,98 @@ async function deSantander(s: SuperId): Promise<Promo[]> {
         origen: "santander",
       } satisfies Promo;
     });
+}
+
+/**
+ * Santander no les responde a los servidores de Vercel. Por eso cada lectura
+ * buena queda en la base (super_precios, código "santander") y se usa cuando el
+ * banco no contesta. `npm run promos` la renueva desde una computadora.
+ */
+async function deSantander(hoy: string): Promise<{
+  promos: Promo[];
+  fallas: string[];
+  /** Fecha de la copia más vieja en uso. */
+  leidas: string | null;
+  desactualizadas: boolean;
+}> {
+  const supers = Object.keys(EN_SANTANDER) as SuperId[];
+  const filas = (await sql`
+    select super, codigo, dato, consultado_en from super_precios
+    where codigo in ('santander', 'santander-fallo')
+  `) as {
+    super: SuperId;
+    codigo: string;
+    dato: RespuestaSantander | null;
+    consultado_en: string;
+  }[];
+  const ahora = Date.now();
+  const edad = (f: { consultado_en: string }) =>
+    ahora - new Date(f.consultado_en).getTime();
+  const copias = new Map(
+    filas.filter((f) => f.codigo === "santander" && f.dato).map((f) => [f.super, f])
+  );
+  // Tras un intento fallido se espera, para no demorar cada pantalla.
+  const falloHacePoco = filas.some(
+    (f) => f.codigo === "santander-fallo" && edad(f) < SEIS_HORAS * 1000
+  );
+  const vencidas = supers.filter((s) => {
+    const c = copias.get(s);
+    return !c || edad(c) > SEIS_HORAS * 1000;
+  });
+
+  if (vencidas.length > 0 && !falloHacePoco) {
+    const res = await Promise.allSettled(
+      vencidas.map(async (s) => {
+        const dato = (await pedirJson(
+          `https://www.santander.com.ar/bff-benefits/brands/${EN_SANTANDER[s]}`,
+          undefined,
+          5_000
+        )) as RespuestaSantander;
+        if (!Array.isArray(dato.items)) throw new Error("Respuesta inesperada");
+        return { super: s, codigo: "santander", dato };
+      })
+    );
+    const nuevas = res.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+    const consultado_en = new Date(ahora).toISOString();
+    for (const n of nuevas) copias.set(n.super, { ...n, consultado_en });
+    const fallo = res.find((r) => r.status === "rejected");
+    if (fallo) console.error("Promos de Santander:", String(fallo.reason));
+    await sql`
+      insert into super_precios (super, codigo, dato, consultado_en)
+      select x.super, x.codigo, x.dato, now()
+      from jsonb_to_recordset(${JSON.stringify([
+        ...nuevas,
+        ...(fallo ? [{ super: "coto", codigo: "santander-fallo", dato: null }] : []),
+      ])}::jsonb) as x(super text, codigo text, dato jsonb)
+      on conflict (super, codigo) do update
+        set dato = excluded.dato, consultado_en = excluded.consultado_en
+    `;
+  }
+
+  const promos: Promo[] = [];
+  const fallas: string[] = [];
+  let masVieja = 0;
+  let vencieron = false;
+  for (const s of supers) {
+    const copia = copias.get(s);
+    if (!copia?.dato) {
+      fallas.push(`Santander en ${nombreSuper(s)}`);
+      continue;
+    }
+    const leidas = leerSantander(s, copia.dato);
+    promos.push(...leidas);
+    masVieja = Math.max(masVieja, edad(copia));
+    vencieron ||=
+      edad(copia) > SEIS_HORAS * 1000 &&
+      leidas.length > 0 &&
+      leidas.every((p) => p.hasta !== null && p.hasta < hoy);
+  }
+  return {
+    promos,
+    fallas,
+    leidas: copias.size ? new Date(ahora - masVieja).toISOString() : null,
+    desactualizadas: vencieron || masVieja > UNA_SEMANA_MS,
+  };
 }
 
 interface PromoCoto {
@@ -155,25 +239,32 @@ async function deCoto(): Promise<Promo[]> {
   return [...unidas, ...online];
 }
 
-/** Promos oficiales vigentes, y de qué fuentes no se pudieron leer. */
-export async function promosOficiales(): Promise<{
+/** Promos oficiales y avisos sobre lo que no se pudo leer o quedó viejo. */
+export async function promosOficiales(hoy: string): Promise<{
   promos: Promo[];
-  fallas: string[];
+  avisos: string[];
+  santanderLeidas: string | null;
 }> {
-  const supers = Object.keys(EN_SANTANDER) as SuperId[];
-  const fuentes = [
-    ...supers.map((s) => ({ nombre: `Santander en ${nombreSuper(s)}`, pedido: deSantander(s) })),
-    { nombre: "Comunidad Coto", pedido: deCoto() },
-  ];
-  const res = await Promise.allSettled(fuentes.map((f) => f.pedido));
-  const promos: Promo[] = [];
-  const fallas: string[] = [];
-  res.forEach((r, i) => {
-    if (r.status === "fulfilled") promos.push(...r.value);
-    else {
-      console.error(`Promos de ${fuentes[i].nombre}:`, r.reason);
-      fallas.push(fuentes[i].nombre);
-    }
-  });
-  return { promos, fallas };
+  const [santander, coto] = await Promise.all([
+    deSantander(hoy),
+    deCoto().catch((e) => {
+      console.error("Promos de Comunidad Coto:", e);
+      return null;
+    }),
+  ]);
+  const fallas = [...santander.fallas, ...(coto ? [] : ["Comunidad Coto"])];
+  const avisos: string[] = [];
+  if (fallas.length > 0) {
+    avisos.push(`No se pudieron leer las promos de ${fallas.join(", ")}.`);
+  }
+  if (santander.desactualizadas) {
+    avisos.push(
+      "Las promos de Santander pueden haber cambiado. Para actualizarlas, corré npm run promos en la computadora."
+    );
+  }
+  return {
+    promos: [...santander.promos, ...(coto ?? [])],
+    avisos,
+    santanderLeidas: santander.leidas,
+  };
 }

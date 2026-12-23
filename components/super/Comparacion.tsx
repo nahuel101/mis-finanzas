@@ -29,7 +29,7 @@ export default function Comparacion({
   hoy,
   consultado,
   sinRespuesta,
-  fallasPromos,
+  avisosPromos,
 }: {
   carrito: ItemCarrito[];
   precios: Precios;
@@ -37,7 +37,7 @@ export default function Comparacion({
   hoy: string;
   consultado: string | null;
   sinRespuesta: SuperId[];
-  fallasPromos: string[];
+  avisosPromos: string[];
 }) {
   const [eligiendo, setEligiendo] = useState<{ item: ItemCarrito; super: SuperId } | null>(null);
   const [pendiente, iniciar] = useTransition();
@@ -47,7 +47,7 @@ export default function Comparacion({
   const avisos = [
     sinRespuesta.length > 0 &&
       `No respondió ${sinRespuesta.map(nombreSuper).join(", ")}: sus precios pueden faltar o ser viejos.`,
-    fallasPromos.length > 0 && `No se pudieron leer las promos de ${fallasPromos.join(", ")}.`,
+    ...avisosPromos,
     sinPrecio.length > 0 && `Sin precio en ningún súper: ${nombres(sinPrecio)}.`,
   ].filter(Boolean);
 

@@ -54,7 +54,7 @@ export default async function SuperPage() {
 
 async function Resultado() {
   const carrito = await obtenerCarrito();
-  const [{ precios, sinRespuesta, consultado }, { promos, fallas }, medios, usados] =
+  const [{ precios, sinRespuesta, consultado }, { promos, avisos }, medios, usados] =
     await Promise.all([
       obtenerPrecios(carrito),
       obtenerPromos(),
@@ -79,7 +79,7 @@ async function Resultado() {
         hoy={hoy}
         consultado={consultado}
         sinRespuesta={sinRespuesta}
-        fallasPromos={fallas}
+        avisosPromos={avisos}
       />
     </div>
   );

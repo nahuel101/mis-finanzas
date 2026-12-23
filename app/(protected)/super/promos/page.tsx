@@ -5,7 +5,7 @@ import { obtenerMedios, obtenerPromos, obtenerUsados } from "@/lib/super/datos";
 export const maxDuration = 30;
 
 export default async function PromosPage() {
-  const [{ promos, fallas }, medios, usados] = await Promise.all([
+  const [{ promos, avisos, santanderLeidas }, medios, usados] = await Promise.all([
     obtenerPromos(),
     obtenerMedios(),
     obtenerUsados(),
@@ -15,7 +15,8 @@ export default async function PromosPage() {
       promos={promos}
       medios={medios}
       usados={usados}
-      fallas={fallas}
+      avisos={avisos}
+      santanderLeidas={santanderLeidas}
       hoy={hoyArgentina()}
     />
   );

@@ -50,10 +50,10 @@ export async function obtenerUsados(): Promise<Record<string, number>> {
 }
 
 export async function obtenerPromos() {
-  if (!(await obtenerHogar())) return { promos: [], fallas: [] };
+  if (!(await obtenerHogar())) return { promos: [], avisos: [], santanderLeidas: null };
   const hoy = hoyArgentina();
   const [oficiales, propias] = await Promise.all([
-    promosOficiales(),
+    promosOficiales(hoy),
     sql`
       select id, super, nombre, medio, porcentaje::float8 as porcentaje, dias,
              desde::text as desde, hasta::text as hasta, tope::float8 as tope,
@@ -96,7 +96,8 @@ export async function obtenerPromos() {
     promos: [...oficiales.promos, ...manuales].filter(
       (p) => !p.hasta || p.hasta >= hoy
     ),
-    fallas: oficiales.fallas,
+    avisos: oficiales.avisos,
+    santanderLeidas: oficiales.santanderLeidas,
   };
 }
 

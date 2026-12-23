@@ -130,6 +130,8 @@ como IOL o Rava tienen API propia (requieren cuenta).
   Disco, Vea, Día y ChangoMás por código de barras, y se guardan 6 horas.
 - **Promos**: se leen de los sitios de Santander y Coto. Las que falten se
   cargan a mano en la pestaña Promos. No se suman entre sí.
+  Santander no les responde a los servidores de Vercel: la app usa la última
+  lectura guardada, que se renueva con `npm run promos` desde tu computadora.
 - **Recomendación**: mira los próximos 7 días (`lib/super/calculo.ts`), con
   topes, mínimos de compra y ofertas por cantidad.
 - **Tickets**: la foto se manda a la API de Claude para leerla y no se guarda.

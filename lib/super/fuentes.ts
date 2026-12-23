@@ -18,13 +18,13 @@ const VTEX: Partial<Record<SuperId, string>> = {
 
 const COTO = "https://www.cotodigital.com.ar/sitios/cdigi";
 
-export async function pedirJson(url: string, revalidate?: number) {
+export async function pedirJson(url: string, revalidate?: number, espera = 12_000) {
   const res = await fetch(url, {
     headers: {
       accept: "application/json",
       "user-agent": "Mozilla/5.0 (compatible; comparador-precios/1.0)",
     },
-    signal: AbortSignal.timeout(12_000),
+    signal: AbortSignal.timeout(espera),
     ...(revalidate ? { next: { revalidate } } : { cache: "no-store" as const }),
   });
   if (!res.ok) throw new Error(`${new URL(url).host} respondió ${res.status}`);
