@@ -1,6 +1,7 @@
 import "server-only";
 import { esCodigoInterno, esEan } from "./codigos";
 import { buscarCodigos, buscarTexto } from "./fuentes";
+import { contenidoDe } from "./medida";
 import type { Encontrado, Precio, SuperId } from "./tipos";
 
 /** Sin acentos, espacios ni puntos: "1kg" y "1 Kg." quedan iguales. */
@@ -47,6 +48,7 @@ export async function buscarProductos(
           previo.puesto = Math.min(previo.puesto, puesto);
         }
         previo.imagen ??= p.imagen;
+        previo.contenido ??= contenidoDe(p);
       } else {
         mapa.set(codigo, {
           codigo,
@@ -54,6 +56,7 @@ export async function buscarProductos(
           marca: p.marca,
           imagen: p.imagen,
           unidad: p.unidad,
+          contenido: contenidoDe(p),
           ofertas: [{ super: s, precio: p.precio, oferta: p.oferta?.texto ?? null }],
           puesto,
         });
@@ -80,6 +83,7 @@ export async function buscarProductos(
       marca: e.marca,
       imagen: e.imagen,
       unidad: e.unidad,
+      contenido: e.contenido,
       ofertas: e.ofertas.sort((a, b) => a.precio - b.precio),
     }));
   return { resultados, sinRespuesta };

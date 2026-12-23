@@ -5,6 +5,7 @@ import Modal from "@/components/Modal";
 import { actualizarPrecios, elegirEquivalente } from "@/lib/actions/super";
 import { fechaCorta, plata } from "@/lib/compartido/formato";
 import { sumarDias, diaSemana, importe, type Analisis, type Opcion } from "@/lib/super/calculo";
+import { contenidoDe, porMedida } from "@/lib/super/medida";
 import { DIAS, DIAS_LARGOS, SUPERS, nombreSuper } from "@/lib/super/tipos";
 import type { ItemCarrito, Precios, Promo, SuperId } from "@/lib/super/tipos";
 import Buscador from "./Buscador";
@@ -212,6 +213,12 @@ export default function Comparacion({
             </thead>
             <tbody className="divide-y divide-border">
               {carrito.map((i) => {
+                // El mismo código es el mismo envase, aunque cada súper lo describa distinto.
+                const envase =
+                  columnas
+                    .map((s) => precios[s.id]?.[i.id])
+                    .map((p) => (p?.codigo === i.ean ? contenidoDe(p) : null))
+                    .find((c) => c !== null) ?? null;
                 const costos = columnas.flatMap((s) => {
                   const p = precios[s.id]?.[i.id];
                   return p ? [importe(p, i.cantidad)] : [];
@@ -246,6 +253,10 @@ export default function Comparacion({
                         );
                       }
                       const costo = importe(p, i.cantidad);
+                      const medida =
+                        p.unidad === "kg"
+                          ? null
+                          : porMedida(p.precio, p.codigo === i.ean ? envase : contenidoDe(p));
                       const aplica = p.oferta && i.cantidad >= p.oferta.cada;
                       const contenido = (
                         <>
@@ -257,6 +268,12 @@ export default function Comparacion({
                           {(i.cantidad !== 1 || p.unidad === "kg") && (
                             <span className="font-mono-num block whitespace-nowrap text-xs text-mist">
                               {plata(p.precio)} {p.unidad === "kg" ? "/kg" : "c/u"}
+                            </span>
+                          )}
+                          {medida && (
+                            <span className="font-mono-num block whitespace-nowrap text-xs text-mist">
+                              {plata(medida.precio)}
+                              {medida.corto}
                             </span>
                           )}
                           {p.oferta && (

@@ -10,6 +10,7 @@ import {
   type Resultado,
 } from "@/lib/actions/super";
 import { plata } from "@/lib/compartido/formato";
+import { porMedida } from "@/lib/super/medida";
 import { PASILLOS, type Pasillo } from "@/lib/super/pasillos";
 import { nombreSuper } from "@/lib/super/tipos";
 import type { Encontrado, ItemCarrito, SuperId } from "@/lib/super/tipos";
@@ -392,6 +393,7 @@ function EnGondola({
   const barato = p.ofertas[0];
   const caro = p.ofertas[p.ofertas.length - 1];
   const oferta = p.ofertas.find((o) => o.oferta);
+  const medida = porMedida(barato.precio, p.contenido);
   return (
     <li className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
       <div className="relative h-36 bg-white p-3">
@@ -412,6 +414,11 @@ function EnGondola({
           {plata(barato.precio)}
           {p.unidad === "kg" && <span className="text-sm font-semibold"> /kg</span>}
         </p>
+        {medida && (
+          <p className="font-mono-num mt-1 text-xs font-medium">
+            {plata(medida.precio)} {medida.largo}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-3">

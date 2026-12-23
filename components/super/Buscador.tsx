@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CAMPO } from "@/components/compartido/Campos";
 import { plata } from "@/lib/compartido/formato";
+import { porMedida } from "@/lib/super/medida";
 import { nombreSuper } from "@/lib/super/tipos";
 import type { Encontrado, SuperId } from "@/lib/super/tipos";
 import Foto from "./Foto";
@@ -49,29 +50,33 @@ export default function Buscador({
         <ul
           className="max-h-96 divide-y divide-border overflow-y-auto rounded-xl border border-border"
         >
-          {resultados.map((p) => (
-            <li key={p.codigo}>
-              <button
-                type="button"
-                onClick={() => {
-                  setTexto("");
-                  onElegir(p);
-                }}
-                className="flex w-full items-center gap-3 p-2.5 text-left hover:bg-surface-2"
-              >
-                <Foto src={p.imagen} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm text-paper">{p.nombre}</span>
-                  <span className="block text-xs text-mist">
-                    {plata(p.ofertas[0].precio)}
-                    {p.unidad === "kg" && " el kilo"} en {nombreSuper(p.ofertas[0].super)}
-                    {p.ofertas.length > 1 && ` · está en ${p.ofertas.length} súper`}
+          {resultados.map((p) => {
+            const medida = porMedida(p.ofertas[0].precio, p.contenido);
+            return (
+              <li key={p.codigo}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTexto("");
+                    onElegir(p);
+                  }}
+                  className="flex w-full items-center gap-3 p-2.5 text-left hover:bg-surface-2"
+                >
+                  <Foto src={p.imagen} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm text-paper">{p.nombre}</span>
+                    <span className="block text-xs text-mist">
+                      {plata(p.ofertas[0].precio)}
+                      {p.unidad === "kg" && " el kilo"} en {nombreSuper(p.ofertas[0].super)}
+                      {medida && ` · ${plata(medida.precio)} ${medida.largo}`}
+                      {p.ofertas.length > 1 && ` · está en ${p.ofertas.length} súper`}
+                    </span>
                   </span>
-                </span>
-                <span className="shrink-0 text-xs text-gold">{accion}</span>
-              </button>
-            </li>
-          ))}
+                  <span className="shrink-0 text-xs text-gold">{accion}</span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

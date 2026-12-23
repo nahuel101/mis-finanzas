@@ -6,6 +6,7 @@ import { CAMPO } from "@/components/compartido/Campos";
 import { agregarHabituales, vincularDescripcion } from "@/lib/actions/super";
 import { fechaCorta, plata } from "@/lib/compartido/formato";
 import { normalizarTexto } from "@/lib/super/codigos";
+import { leerContenido, porMedida } from "@/lib/super/medida";
 import type { Consumo } from "@/lib/super/consumo";
 import Buscador from "./Buscador";
 import Insignia from "./Insignia";
@@ -53,6 +54,7 @@ export default function ConsumoClient({
         {visibles.map((c) => {
           const primero = c.precios[0];
           const ultimo = c.precios[c.precios.length - 1];
+          const medida = porMedida(ultimo.unitario, leerContenido(c.nombre));
           const variacion =
             primero.fecha !== ultimo.fecha && primero.unitario > 0
               ? Math.round((ultimo.unitario / primero.unitario - 1) * 100)
@@ -85,6 +87,11 @@ export default function ConsumoClient({
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-cartel px-3 py-2 text-cartel-tinta">
                 <p className="font-mono-num text-xl font-extrabold leading-none tracking-tight">
                   {plata(ultimo.unitario)}
+                  {medida && (
+                    <span className="mt-1 block text-xs font-medium tracking-normal">
+                      {plata(medida.precio)} {medida.largo}
+                    </span>
+                  )}
                 </p>
                 <Insignia id={ultimo.super} />
               </div>

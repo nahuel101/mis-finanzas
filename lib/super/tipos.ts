@@ -39,6 +39,12 @@ export interface Oferta {
   bonifica: number;
 }
 
+/** Cuánto trae un envase, en la medida con la que se comparan precios. */
+export interface Contenido {
+  cantidad: number;
+  medida: "kg" | "l" | "m" | "un";
+}
+
 export interface Precio {
   codigo: string;
   nombre: string;
@@ -49,6 +55,8 @@ export interface Precio {
   precio: number;
   unidad: "un" | "kg";
   oferta: Oferta | null;
+  /** Contenido que informa el súper. Los precios guardados antes no lo traen. */
+  contenido?: Contenido | null;
   /** Tiene algún descuento del súper (importa si la promo lo excluye). */
   rebajado: boolean;
 }
@@ -96,6 +104,7 @@ export interface Encontrado {
   marca: string | null;
   imagen: string | null;
   unidad: "un" | "kg";
+  contenido: Contenido | null;
   /** De la más barata a la más cara. `oferta`: la promo por cantidad del súper. */
   ofertas: { super: SuperId; precio: number; oferta: string | null }[];
 }

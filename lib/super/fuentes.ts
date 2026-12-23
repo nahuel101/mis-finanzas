@@ -1,6 +1,7 @@
 import "server-only";
 import { leerOferta } from "./calculo";
-import type { Precio, SuperId } from "./tipos";
+import { crearContenido } from "./medida";
+import type { Contenido, Precio, SuperId } from "./tipos";
 
 /**
  * Precios publicados por las tiendas online. No son APIs documentadas:
@@ -44,6 +45,12 @@ interface ProductoVtex {
   productName: string;
   brand?: string;
   link?: string;
+  /** Carrefour y ChangoMás. */
+  "Gramaje leyenda de conversión"?: string[];
+  "Gramaje de unidad de consumo"?: string[];
+  "Gramaje factor de conversión"?: string[];
+  /** Jumbo, Disco y Vea: un JSON con el contenido. */
+  ProductData?: string[];
   items: {
     ean?: string;
     measurementUnit?: string;
@@ -57,6 +64,24 @@ interface ProductoVtex {
       };
     }[];
   }[];
+}
+
+const decimal = (t: string | undefined) => Number((t ?? "").replace(",", "."));
+
+/** Cada cadena informa el contenido a su manera. Día no publica uno confiable. */
+function contenidoVtex(p: ProductoVtex): Contenido | null {
+  const [, base, unidad] =
+    p["Gramaje leyenda de conversión"]?.[0]?.match(/^(\d*)\s*([a-z]+)/i) ?? [];
+  if (unidad) {
+    const veces =
+      decimal(p["Gramaje de unidad de consumo"]?.[0]) *
+      decimal(p["Gramaje factor de conversión"]?.[0]);
+    return crearContenido(veces * (Number(base) || 1), unidad);
+  }
+  const datos = p.ProductData?.[0];
+  const medida = datos?.match(/"measurement_unit_un":"([^"]+)"/)?.[1];
+  const cantidad = datos?.match(/"unit_multiplier_un":([\d.]+)/)?.[1];
+  return medida && cantidad ? crearContenido(Number(cantidad), medida) : null;
 }
 
 function leerVtex(productos: ProductoVtex[]): Precio[] {
@@ -82,6 +107,7 @@ function leerVtex(productos: ProductoVtex[]): Precio[] {
           url: p.link ?? null,
           precio: venta.Price,
           unidad: i.measurementUnit === "kg" ? "kg" : "un",
+          contenido: contenidoVtex(p),
           oferta: ofertas[0] ?? null,
           // Cencosud informa el precio de lista en otra escala.
           rebajado:
@@ -113,6 +139,12 @@ function registrosCoto(nodo: unknown): RegistroCoto[] {
 
 const numeroCoto = (t: unknown) =>
   Number(String(t ?? "").replace(/[^\d.]/g, "")) || 0;
+
+/** Coto publica el precio por kilo o litro: el contenido sale de dividir. */
+function contenidoCoto(precio: number, porMedida: number, formato: string) {
+  const unidad = formato.trim().match(/^(kilo|litro)$/i)?.[1];
+  return unidad && porMedida > 0 ? crearContenido(precio / porMedida, unidad) : null;
+}
 
 function leerCoto(datos: unknown): Precio[] {
   return registrosCoto(datos).flatMap((r): Precio[] => {
@@ -163,6 +195,11 @@ function leerCoto(datos: unknown): Precio[] {
         unidad: /^(KG|KGS|KILO)/i.test(uno("product.unidades.descUnidad") ?? "")
           ? "kg"
           : "un",
+        contenido: contenidoCoto(
+          lista,
+          numeroCoto(uno("sku.referencePrice")),
+          uno("product.cFormato") ?? ""
+        ),
         oferta,
         rebajado: precio < lista,
       },
