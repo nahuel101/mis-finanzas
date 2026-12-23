@@ -1,7 +1,7 @@
 import "server-only";
 import { leerOferta } from "./calculo";
 import { crearContenido } from "./medida";
-import type { Contenido, Precio, SuperId } from "./tipos";
+import type { Contenido, Oferta, Precio, SuperId } from "./tipos";
 
 /**
  * Precios publicados por las tiendas online. No son APIs documentadas:
@@ -52,10 +52,12 @@ interface ProductoVtex {
   /** Jumbo, Disco y Vea: un JSON con el contenido. */
   ProductData?: string[];
   items: {
+    itemId: string;
     ean?: string;
     measurementUnit?: string;
     images?: { imageUrl: string }[];
     sellers: {
+      sellerId: string;
       commertialOffer: {
         Price: number;
         ListPrice: number;
@@ -117,6 +119,80 @@ function leerVtex(productos: ProductoVtex[]): Precio[] {
       ];
     })
   );
+}
+
+interface CarritoVtex {
+  items?: { id: string; priceTags?: { name: string }[] }[];
+  ratesAndBenefitsData?: {
+    rateAndBenefitsIdentifiers?: { id: string; name: string }[];
+  };
+}
+
+/**
+ * ChangoMás no publica en la ficha sus ofertas por cantidad: aparecen recién
+ * en el carrito. Se le pide un presupuesto (no crea ningún pedido) y se leen
+ * de ahí. Si no responde, quedan los precios sin esas ofertas.
+ */
+async function sumarOfertasDelCarrito(
+  s: SuperId,
+  productos: ProductoVtex[],
+  precios: Precio[]
+): Promise<Precio[]> {
+  const eanDe = new Map<string, string>();
+  const items = productos.flatMap((p) =>
+    p.items.flatMap((i) => {
+      const v = i.sellers.find(
+        (x) => x.commertialOffer.AvailableQuantity > 0 && x.commertialOffer.Price > 0
+      );
+      if (!i.ean || !v) return [];
+      eanDe.set(i.itemId, i.ean);
+      // 12 unidades alcanzan para activar un 2x1, 3x2, 4x3 o 6x4.
+      return [{ id: i.itemId, seller: v.sellerId, quantity: 12 }];
+    })
+  );
+  if (items.length === 0) return precios;
+
+  const ofertas = new Map<string, Oferta>();
+  try {
+    const res = await fetch(
+      `https://${VTEX[s]}/api/checkout/pub/orderForms/simulation`,
+      {
+        method: "POST",
+        headers: {
+          accept: "application/json",
+          "content-type": "application/json",
+          "user-agent": "Mozilla/5.0 (compatible; comparador-precios/1.0)",
+        },
+        body: JSON.stringify({ items, country: "ARG" }),
+        signal: AbortSignal.timeout(4_000),
+        cache: "no-store",
+      }
+    );
+    if (!res.ok) return precios;
+    const carrito = (await res.json()) as CarritoVtex;
+    const promos = carrito.ratesAndBenefitsData?.rateAndBenefitsIdentifiers ?? [];
+    for (const i of carrito.items ?? []) {
+      const ean = eanDe.get(i.id);
+      if (!ean) continue;
+      for (const t of i.priceTags ?? []) {
+        const nombre = promos.find((p) => t.name.includes(p.id))?.name ?? "";
+        if (/tarjeta/i.test(nombre)) continue;
+        const nueva = leerOferta(nombre);
+        const previa = ofertas.get(ean);
+        if (nueva && (!previa || nueva.bonifica / nueva.cada > previa.bonifica / previa.cada)) {
+          ofertas.set(ean, nueva);
+        }
+      }
+    }
+  } catch {
+    return precios;
+  }
+  return precios.map((p) => ({ ...p, oferta: ofertas.get(p.codigo) ?? p.oferta }));
+}
+
+async function preciosVtex(s: SuperId, productos: ProductoVtex[]): Promise<Precio[]> {
+  const precios = leerVtex(productos);
+  return s === "changomas" ? sumarOfertasDelCarrito(s, productos, precios) : precios;
 }
 
 /* ---------- Coto ---------- */
@@ -237,7 +313,8 @@ export async function buscarTexto(s: SuperId, texto: string): Promise<Precio[]> 
       )
     );
   }
-  return leerVtex(
+  return preciosVtex(
+    s,
     await pedirJson(
       `https://${VTEX[s]}/api/catalog_system/pub/products/search?ft=${q}&_from=0&_to=23`,
       1800,
@@ -270,7 +347,8 @@ export async function buscarCodigos(
         );
       }
       const filtros = lote.map((c) => `fq=alternateIds_Ean:${c}`).join("&");
-      return leerVtex(
+      return preciosVtex(
+        s,
         await pedirJson(
           `https://${VTEX[s]}/api/catalog_system/pub/products/search?${filtros}&_from=0&_to=49`
         )
