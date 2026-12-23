@@ -18,6 +18,9 @@ const VTEX: Partial<Record<SuperId, string>> = {
 
 const COTO = "https://www.cotodigital.com.ar/sitios/cdigi";
 
+/** Al buscar, un súper lento no tiene que demorar a los demás. */
+const ESPERA_BUSQUEDA = 6_000;
+
 export async function pedirJson(url: string, revalidate?: number, espera = 12_000) {
   const res = await fetch(url, {
     headers: {
@@ -175,14 +178,16 @@ export async function buscarTexto(s: SuperId, texto: string): Promise<Precio[]> 
     return leerCoto(
       await pedirJson(
         `${COTO}/categoria?_dyncharset=utf-8&Dy=1&Nrpp=24&Ntt=${q}&format=json`,
-        1800
+        1800,
+        ESPERA_BUSQUEDA
       )
     );
   }
   return leerVtex(
     await pedirJson(
       `https://${VTEX[s]}/api/catalog_system/pub/products/search?ft=${q}&_from=0&_to=23`,
-      1800
+      1800,
+      ESPERA_BUSQUEDA
     )
   );
 }

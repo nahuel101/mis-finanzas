@@ -8,6 +8,8 @@ import { sumarDias, diaSemana, importe, type Analisis, type Opcion } from "@/lib
 import { DIAS, DIAS_LARGOS, SUPERS, nombreSuper } from "@/lib/super/tipos";
 import type { ItemCarrito, Precios, Promo, SuperId } from "@/lib/super/tipos";
 import Buscador from "./Buscador";
+import Foto from "./Foto";
+import Insignia from "./Insignia";
 
 const CANAL = { sucursal: "solo en sucursal", online: "solo online", ambos: "" };
 
@@ -96,7 +98,7 @@ export default function Comparacion({
   const sinPromos = Math.min(...ranking.map((o) => o.subtotal + o.completar));
 
   return (
-    <section aria-label="Dónde conviene comprar" className="flex min-w-0 flex-col gap-6">
+    <section aria-label="Dónde conviene comprar" className="flex min-w-0 flex-col gap-8">
       {cartelAvisos}
 
       <Recomendada
@@ -107,8 +109,8 @@ export default function Comparacion({
       />
 
       {dividida && (
-        <div className="rounded-xl border border-border p-4">
-          <h2 className="text-sm font-medium text-paper">
+        <div className="rounded-2xl border border-border bg-surface p-4">
+          <h2 className="font-bold text-paper">
             Comprando en dos lugares pagás {plata(dividida.total)}: {" "}
             {plata(mejor.comparable - dividida.total)} menos
           </h2>
@@ -119,7 +121,7 @@ export default function Comparacion({
             ].map(({ o, items }) => (
               <div key={o.super} className="text-sm">
                 <p className="text-paper">
-                  {nombreSuper(o.super)} {o.promo ? cuando(o.fecha, hoy) : "cualquier día"}:{" "}
+                  <Insignia id={o.super} /> {o.promo ? cuando(o.fecha, hoy) : "cualquier día"}:{" "}
                   <span className="font-mono-num">{plata(o.total)}</span>
                 </p>
                 {o.promo && <p className="text-xs text-sage">{detallePromo(o.promo)}</p>}
@@ -134,7 +136,7 @@ export default function Comparacion({
       )}
 
       <div>
-        <h2 className="mb-2 text-sm font-medium text-paper">Lo mejor de cada día</h2>
+        <h2 className="mb-3 text-xl font-bold text-paper">Lo mejor de cada día</h2>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
           {Array.from({ length: 7 }, (_, n) => sumarDias(hoy, n)).map((fecha) => {
             const o = porDia.find((d) => d.fecha === fecha);
@@ -151,16 +153,20 @@ export default function Comparacion({
             return (
               <li
                 key={o.fecha}
-                className={`rounded-xl border p-2.5 ${gana ? "border-sage-borde bg-sage-fondo" : "border-border"}`}
+                className={`relative flex flex-col items-start gap-1.5 rounded-xl border-2 bg-surface p-2.5 ${gana ? "border-cartel" : "border-border"}`}
               >
-                <p className="text-xs text-mist">
+                <p className="text-xs font-medium text-mist">
                   {o.fecha === hoy ? "Hoy" : DIAS[diaSemana(o.fecha)]} {fechaCorta(o.fecha)}
                 </p>
-                <p className="mt-1 text-sm text-paper">{nombreSuper(o.super)}</p>
-                <p className="font-mono-num text-sm text-paper">{plata(o.comparable)}</p>
-                <p className={`text-xs ${o.promo ? "text-sage" : "text-mist"}`}>
-                  {o.promo ? `${o.promo.porcentaje}% off` : "Sin promo"}
-                </p>
+                <Insignia id={o.super} />
+                <p className="font-mono-num font-bold text-paper">{plata(o.comparable)}</p>
+                {o.promo ? (
+                  <span className="rounded bg-oferta px-1.5 text-xs font-bold leading-5 text-white">
+                    −{o.promo.porcentaje}%
+                  </span>
+                ) : (
+                  <span className="text-xs leading-5 text-mist">Sin promo</span>
+                )}
               </li>
             );
           })}
@@ -168,8 +174,8 @@ export default function Comparacion({
       </div>
 
       <div>
-        <h2 className="mb-1 text-sm font-medium text-paper">Mejor opción en cada súper</h2>
-        <ul className="divide-y divide-border">
+        <h2 className="mb-3 text-xl font-bold text-paper">Mejor opción en cada súper</h2>
+        <ul className="divide-y divide-border rounded-2xl border border-border bg-surface px-4">
           {ranking.map((o) => (
             <Fila key={o.super} o={o} hoy={hoy} mejor={mejor} />
           ))}
@@ -177,17 +183,17 @@ export default function Comparacion({
       </div>
 
       <div>
-        <h2 className="mb-2 text-sm font-medium text-paper">Precio por producto, sin promo bancaria</h2>
-        <div className="overflow-x-auto rounded-xl border border-border">
+        <h2 className="mb-3 text-xl font-bold text-paper">Precio por producto, sin promo bancaria</h2>
+        <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
           <table className="w-full min-w-[40rem] border-collapse text-sm">
             <thead>
               <tr className="border-b border-border text-xs text-mist">
-                <th scope="col" className="sticky left-0 z-10 bg-ink p-2.5 text-left font-normal">
+                <th scope="col" className="sticky left-0 z-10 bg-surface p-2.5 text-left font-normal">
                   Producto
                 </th>
                 {SUPERS.map((s) => (
                   <th key={s.id} scope="col" className="px-1.5 py-2.5 text-right font-normal">
-                    {s.nombre}
+                    <Insignia id={s.id} />
                   </th>
                 ))}
               </tr>
@@ -203,8 +209,9 @@ export default function Comparacion({
                   <tr key={i.id}>
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 max-w-40 bg-ink p-2.5 text-left font-normal text-paper"
+                      className="sticky left-0 z-10 max-w-40 bg-surface p-2.5 text-left font-normal text-paper"
                     >
+                      <Foto src={i.imagen} className="mb-1.5 h-12 w-12" />
                       {i.nombre}
                       <span className="block text-xs text-mist">
                         × {i.cantidad.toLocaleString("es-AR")}
@@ -342,38 +349,44 @@ function Recomendada({
   diferencia: number;
 }) {
   return (
-    <div className="rounded-2xl border border-sage-borde bg-sage-fondo p-5">
-      <p className="text-sm text-mist">Te conviene comprar en</p>
-      <div className="mt-1 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <h2 className="text-2xl font-medium text-paper">
-          {nombreSuper(o.super)} {o.promo ? cuando(o.fecha, hoy) : "cualquier día"}
-        </h2>
-        <p className="font-mono-num text-3xl font-medium text-paper">{plata(o.total)}</p>
+    <div className="rounded-2xl bg-cartel p-5 text-cartel-tinta sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <p className="font-medium">Te conviene comprar en</p>
+          <h2 className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-2xl font-bold">
+            <Insignia id={o.super} className="text-2xl" />
+            {o.promo ? cuando(o.fecha, hoy) : "cualquier día"}
+          </h2>
+        </div>
+        {ahorroPromo > 0 && (
+          <p className="-rotate-3 rounded-xl bg-oferta px-4 py-2 text-center font-bold leading-tight text-white">
+            <span className="block text-xs font-medium">Ahorrás</span>
+            <span className="font-mono-num text-xl">{plata(ahorroPromo)}</span>
+          </p>
+        )}
       </div>
-      <div className="mt-3 flex flex-col gap-1 text-sm text-paper">
+      <p className="font-mono-num mt-3 text-5xl font-extrabold leading-none tracking-tight sm:text-6xl">
+        {plata(o.total)}
+      </p>
+      <div className="mt-4 flex max-w-prose flex-col gap-1 text-sm">
         {o.promo ? (
           <p>
             Pagás {plata(o.subtotal)} en caja y te descuentan o reintegran{" "}
-            <span className="font-medium text-sage">{plata(o.descuento)}</span> con{" "}
-            {detallePromo(o.promo)}
+            <strong>{plata(o.descuento)}</strong> con {detallePromo(o.promo)}
             {CANAL[o.promo.canal] && `, ${CANAL[o.promo.canal]}`}.
           </p>
         ) : (
           <p>Ninguna de tus promos mejora este precio en los próximos 7 días.</p>
         )}
         {o.ofertas > 0 && <p>Las ofertas por cantidad ya restan {plata(o.ofertas)}.</p>}
-        {ahorroPromo > 0 && (
-          <p>Son {plata(ahorroPromo)} menos que lo más barato sin usar promos.</p>
-        )}
+        {ahorroPromo > 0 && <p>El ahorro es contra lo más barato sin usar promos.</p>}
         {diferencia > 0 && <p>Son {plata(diferencia)} menos que en el súper más caro.</p>}
-        {o.topeado && <p className="text-mist">Llegás al tope de la promo.</p>}
+        {o.topeado && <p>Llegás al tope de la promo.</p>}
         {o.promo?.excluyeOfertas && o.base < o.subtotal && (
-          <p className="text-mist">
-            La promo no alcanza a los productos en oferta: corre sobre {plata(o.base)}.
-          </p>
+          <p>La promo no alcanza a los productos en oferta: corre sobre {plata(o.base)}.</p>
         )}
         {o.faltantes.length > 0 && (
-          <p className="text-mist">
+          <p>
             No tiene {nombres(o.faltantes)}: comprarlo en otro súper suma {plata(o.completar)}.
           </p>
         )}
@@ -388,10 +401,10 @@ function Fila({ o, hoy, mejor }: { o: Opcion; hoy: string; mejor: Opcion }) {
     <li className="flex items-start justify-between gap-4 py-3">
       <div className="min-w-0">
         <p className="text-sm text-paper">
-          {nombreSuper(o.super)}{" "}
+          <Insignia id={o.super} className="mr-1 text-sm" />{" "}
           <span className="text-mist">{o.promo ? cuando(o.fecha, hoy) : "cualquier día"}</span>
         </p>
-        <p className="text-xs text-mist">
+        <p className="mt-1.5 text-xs text-mist">
           {o.promo ? (
             <span className="text-sage">
               {detallePromo(o.promo)}: −{plata(o.descuento)}
@@ -413,7 +426,7 @@ function Fila({ o, hoy, mejor }: { o: Opcion; hoy: string; mejor: Opcion }) {
         )}
       </div>
       <div className="shrink-0 text-right">
-        <p className="font-mono-num text-sm text-paper">{plata(o.comparable)}</p>
+        <p className="font-mono-num text-lg font-bold text-paper">{plata(o.comparable)}</p>
         <p className="font-mono-num text-xs text-mist">
           {extra > 0 ? `+${plata(extra)}` : "El más barato"}
         </p>

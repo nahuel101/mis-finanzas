@@ -7,9 +7,8 @@ import { agregarHabituales, vincularDescripcion } from "@/lib/actions/super";
 import { fechaCorta, plata } from "@/lib/compartido/formato";
 import { normalizarTexto } from "@/lib/super/codigos";
 import type { Consumo } from "@/lib/super/consumo";
-import { nombreSuper } from "@/lib/super/tipos";
 import Buscador from "./Buscador";
-import Foto from "./Foto";
+import Insignia from "./Insignia";
 
 export default function ConsumoClient({
   consumo,
@@ -35,7 +34,7 @@ export default function ConsumoClient({
         placeholder="Filtrar productos"
         value={filtro}
         onChange={(e) => setFiltro(e.target.value)}
-        className={`${CAMPO} md:max-w-sm`}
+        className={`${CAMPO} bg-surface md:max-w-sm`}
       />
       {sueltos > 0 && (
         <p className="text-sm text-mist">
@@ -50,7 +49,7 @@ export default function ConsumoClient({
           {error}
         </p>
       )}
-      <ul className="divide-y divide-border">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {visibles.map((c) => {
           const primero = c.precios[0];
           const ultimo = c.precios[c.precios.length - 1];
@@ -61,59 +60,82 @@ export default function ConsumoClient({
           return (
             <li
               key={c.clave}
-              className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3 md:grid-cols-[2.5rem_minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_8rem]"
+              className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface"
             >
-              <Foto src={c.producto?.imagen ?? null} />
-              <div className="min-w-0 text-sm text-paper">
-                {c.nombre}
-                <span className="block text-xs text-mist">
-                  {plata(c.gastado)} en {c.compras} {c.compras === 1 ? "compra" : "compras"}
-                </span>
-              </div>
-              <div className="col-start-2 text-xs text-mist md:col-start-auto">
-                {c.cadaDias === null
-                  ? `Comprado el ${fechaCorta(c.ultima)}`
-                  : `Cada ${c.cadaDias} ${c.cadaDias === 1 ? "día" : "días"}, última el ${fechaCorta(c.ultima)}`}
-                {c.tocaReponer && <span className="block text-gold">Toca reponer</span>}
-              </div>
-              <div className="col-start-2 text-xs text-mist md:col-start-auto">
-                Último precio {plata(ultimo.unitario)} en {nombreSuper(ultimo.super)}
-                {variacion !== null && variacion !== 0 && (
-                  <span className={`block ${variacion > 0 ? "text-copper" : "text-sage"}`}>
-                    {variacion > 0 ? "+" : ""}
-                    {variacion}% desde el {fechaCorta(primero.fecha)}
+              <div
+                className={`relative flex h-32 items-center justify-center p-3 ${c.producto?.imagen ? "bg-white" : "bg-surface-2"}`}
+              >
+                {c.producto?.imagen ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- viene de cada súper, sin dominio fijo
+                  <img
+                    src={c.producto.imagen}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-contain"
+                  />
+                ) : (
+                  <span className="text-sm text-mist">Sin identificar</span>
+                )}
+                {c.tocaReponer && (
+                  <span className="absolute left-2 top-2 rounded-md bg-oferta px-2 py-1 text-xs font-bold text-white">
+                    Toca reponer
                   </span>
                 )}
               </div>
-              <div className="col-start-3 row-start-1 text-right text-xs md:col-start-auto md:row-start-auto">
-                {!c.producto ? (
-                  <button
-                    type="button"
-                    disabled={pendiente}
-                    onClick={() => setVinculando(c)}
-                    className="py-2 text-gold"
-                  >
-                    Identificar
-                  </button>
-                ) : enCarrito.includes(c.producto.id) ? (
-                  <span className="text-mist">En el carrito</span>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={pendiente}
-                    onClick={() =>
-                      iniciar(async () => {
-                        const res = await agregarHabituales([
-                          { id: c.producto!.id, cantidad: Math.max(1, Math.round(c.porCompra)) },
-                        ]);
-                        setError(res.error);
-                      })
-                    }
-                    className="py-2 text-gold disabled:opacity-60"
-                  >
-                    Al carrito
-                  </button>
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-cartel px-3 py-2 text-cartel-tinta">
+                <p className="font-mono-num text-xl font-extrabold leading-none tracking-tight">
+                  {plata(ultimo.unitario)}
+                </p>
+                <Insignia id={ultimo.super} />
+              </div>
+              <div className="flex flex-1 flex-col gap-1 p-3 text-xs text-mist">
+                <p className="line-clamp-3 text-sm leading-snug text-paper" title={c.nombre}>
+                  {c.nombre}
+                </p>
+                <p>
+                  {c.cadaDias === null
+                    ? `Comprado el ${fechaCorta(c.ultima)}`
+                    : `Cada ${c.cadaDias} ${c.cadaDias === 1 ? "día" : "días"}, última el ${fechaCorta(c.ultima)}`}
+                </p>
+                <p>
+                  {plata(c.gastado)} en {c.compras} {c.compras === 1 ? "compra" : "compras"}
+                </p>
+                {variacion !== null && variacion !== 0 && (
+                  <p className={variacion > 0 ? "text-copper" : "text-sage"}>
+                    {variacion > 0 ? "+" : ""}
+                    {variacion}% desde el {fechaCorta(primero.fecha)}
+                  </p>
                 )}
+                <div className="mt-auto pt-2">
+                  {!c.producto ? (
+                    <button
+                      type="button"
+                      disabled={pendiente}
+                      onClick={() => setVinculando(c)}
+                      className="min-h-10 w-full rounded-lg border border-gold text-sm font-semibold text-gold"
+                    >
+                      Identificar
+                    </button>
+                  ) : enCarrito.includes(c.producto.id) ? (
+                    <p className="flex min-h-10 items-center justify-center text-sm">En el changuito</p>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={pendiente}
+                      onClick={() =>
+                        iniciar(async () => {
+                          const res = await agregarHabituales([
+                            { id: c.producto!.id, cantidad: Math.max(1, Math.round(c.porCompra)) },
+                          ]);
+                          setError(res.error);
+                        })
+                      }
+                      className="min-h-10 w-full rounded-lg bg-toldo text-sm font-semibold text-white hover:bg-toldo-hondo disabled:opacity-60"
+                    >
+                      Agregar
+                    </button>
+                  )}
+                </div>
               </div>
             </li>
           );

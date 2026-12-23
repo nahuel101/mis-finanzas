@@ -176,3 +176,84 @@ input::-webkit-date-and-time-value {
   background: var(--surface-2);
   border-radius: 8px;
 }
+
+/* ---------------------------------------------------------------
+   Supermercado: la sección tiene sus propios colores (verde de toldo,
+   amarillo de cartel de precio, rojo de oferta) sobre las mismas
+   variables, así las ventanas y la barra de abajo acompañan.
+----------------------------------------------------------------*/
+
+:root {
+  --toldo: #0b6a3f;
+  --toldo-hondo: #084f2f;
+  --cartel: #ffd91a;
+  --cartel-tinta: #1c1700;
+  --oferta: #d01c31;
+}
+
+@theme inline {
+  --color-toldo: var(--toldo);
+  --color-toldo-hondo: var(--toldo-hondo);
+  --color-cartel: var(--cartel);
+  --color-cartel-tinta: var(--cartel-tinta);
+  --color-oferta: var(--oferta);
+}
+
+body:has([data-seccion="super"]) {
+  --ink: #0a110d;
+  --surface: #111b15;
+  --surface-2: #223029;
+  --elevado: #131e18;
+  --border: #2a3a31;
+  --mist: #a9b5ad;
+  --mist-dim: #7e8b83;
+  --gold: #7fdba4;
+  --gold-dim: #2c6b48;
+  --acento-fondo: #12331f;
+  --acento-borde: #2a5d3f;
+}
+
+:root[data-tema="claro"] body:has([data-seccion="super"]) {
+  --ink: #eff4ee;
+  --surface: #ffffff;
+  --surface-2: #e2eae1;
+  --elevado: #ffffff;
+  --border: #d3ddd2;
+  --mist: #4d5a51;
+  --mist-dim: #6d7a71;
+  --gold: #0b6a3f;
+  --gold-dim: #a5d3b9;
+  --acento-fondo: #e0f2e7;
+  --acento-borde: #a5d3b9;
+}
+
+/* Frente del local: banda de borde a borde con el toldo colgando. */
+.frente {
+  position: relative;
+  isolation: isolate;
+}
+.frente::before,
+.frente::after {
+  content: "";
+  position: absolute;
+  left: -100vw;
+  right: -100vw;
+  z-index: -1;
+}
+.frente::before {
+  top: -12rem;
+  bottom: 0;
+  background: var(--toldo);
+}
+.frente::after {
+  top: calc(100% - 1px);
+  height: 20px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='20'%3E%3Cpath d='M0 0h36a18 18 0 0 1-36 0' fill='%230b6a3f'/%3E%3Cpath d='M36 0h36a18 18 0 0 1-36 0' fill='%23ffd91a'/%3E%3C/svg%3E") repeat-x;
+}
+
+.sin-barra {
+  scrollbar-width: none;
+}
+.sin-barra::-webkit-scrollbar {
+  display: none;
+}

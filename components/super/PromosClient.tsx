@@ -1,6 +1,7 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
+import Insignia from "./Insignia";
 import Modal from "@/components/Modal";
 import { CAMPO } from "@/components/compartido/Campos";
 import {
@@ -41,7 +42,7 @@ export default function PromosClient({
   return (
     <div className="flex flex-col gap-6">
       <fieldset>
-        <legend className="mb-2 text-sm font-medium text-paper">Mis medios de pago</legend>
+        <legend className="mb-3 text-xl font-bold text-paper">Mis medios de pago</legend>
         <div className="flex flex-wrap gap-2">
           {MEDIOS.map((m) => {
             const activo = activos.includes(m.id);
@@ -58,8 +59,8 @@ export default function PromosClient({
                     setError((await cambiarMedio(m.id, !activo)).error);
                   })
                 }
-                className={`min-h-10 rounded-lg border px-4 text-sm ${
-                  activo ? "border-acento-borde bg-acento-fondo text-gold" : "border-border text-mist"
+                className={`min-h-11 rounded-full border-2 px-5 text-sm font-semibold ${
+                  activo ? "border-gold bg-acento-fondo text-gold" : "border-border bg-surface text-mist"
                 }`}
               >
                 {activo && "✓ "}
@@ -79,7 +80,7 @@ export default function PromosClient({
 
       <section>
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-sm font-medium text-paper">Promos vigentes</h2>
+          <h2 className="text-xl font-bold text-paper">Promos vigentes</h2>
           <button type="button" onClick={() => setAgregando(true)} className="text-sm text-gold">
             Agregar otra
           </button>
@@ -102,7 +103,6 @@ export default function PromosClient({
                 <Tarjeta
                   key={p.clave}
                   promo={p}
-                  titulo={s.nombre}
                   usado={usados[p.clave] ?? 0}
                   disponible={p.medios.every((m) => activos.includes(m))}
                   onError={setError}
@@ -121,13 +121,11 @@ export default function PromosClient({
 
 function Tarjeta({
   promo: p,
-  titulo,
   usado,
   disponible,
   onError,
 }: {
   promo: Promo;
-  titulo: string;
   usado: number;
   disponible: boolean;
   onError: (e: string | null) => void;
@@ -141,13 +139,17 @@ function Tarjeta({
   };
   return (
     <li
-      className={`flex flex-col gap-1.5 rounded-xl border border-border p-4 text-sm ${disponible && !p.condicion ? "" : "opacity-60"}`}
+      className={`flex flex-col gap-2 overflow-hidden rounded-2xl border border-border bg-surface p-4 text-sm ${disponible && !p.condicion ? "" : "opacity-60"}`}
     >
-      <p className="flex items-baseline justify-between gap-2 text-paper">
-        <span className="font-medium">{titulo}</span>
-        <span className="text-lg font-medium text-sage">{p.porcentaje}%</span>
-      </p>
-      <p className="text-mist">{p.nombre}</p>
+      <div className="-mx-4 -mt-4 mb-1 flex items-center justify-between gap-3 border-b-2 border-dashed border-cartel-tinta/40 bg-cartel px-4 py-3 text-cartel-tinta">
+        <div className="min-w-0">
+          <Insignia id={p.super} className="text-sm" />
+          <p className="mt-1 font-medium">{p.nombre}</p>
+        </div>
+        <p className="shrink-0 text-4xl font-extrabold leading-none tracking-tight">
+          {p.porcentaje}%
+        </p>
+      </div>
       <p className="flex gap-1" aria-label="Días">
         {ORDEN_DIAS.map((d) => {
           const vale = p.dias.length === 0 || p.dias.includes(d);

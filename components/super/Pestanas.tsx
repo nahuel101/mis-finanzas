@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const PESTANAS = [
-  { href: "/super", texto: "Carrito" },
+  { href: "/super", texto: "Comprar" },
   { href: "/super/tickets", texto: "Tickets" },
   { href: "/super/consumo", texto: "Mi consumo" },
   { href: "/super/promos", texto: "Promos" },
@@ -13,16 +13,16 @@ const PESTANAS = [
 export default function Pestanas() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Supermercado" className="flex gap-1 overflow-x-auto border-b border-border">
+    <nav aria-label="Supermercado" className="sin-barra -mx-1 flex gap-1 overflow-x-auto px-1 py-1">
       {PESTANAS.map((p) => (
         <Link
           key={p.href}
           href={p.href}
           aria-current={pathname === p.href ? "page" : undefined}
-          className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm ${
+          className={`whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium outline-offset-0 focus-visible:outline-cartel ${
             pathname === p.href
-              ? "border-gold text-gold"
-              : "border-transparent text-mist hover:text-paper"
+              ? "bg-cartel text-cartel-tinta"
+              : "text-white hover:bg-toldo-hondo"
           }`}
         >
           {p.texto}

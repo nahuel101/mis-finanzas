@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import Insignia from "./Insignia";
 import Modal from "@/components/Modal";
 import { BotonBorrar, CAMPO } from "@/components/compartido/Campos";
 import {
@@ -100,7 +101,7 @@ export default function TicketsClient({ tickets, hoy }: { tickets: Ticket[]; hoy
           setArrastrando(false);
           if (!leyendo) leer(e.dataTransfer.files);
         }}
-        className={`flex flex-col items-center gap-3 rounded-2xl border border-dashed px-4 py-8 text-center ${arrastrando ? "border-gold bg-acento-fondo" : "border-border"}`}
+        className={`flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-4 py-10 text-center ${arrastrando ? "border-gold bg-acento-fondo" : "border-border bg-surface"}`}
       >
         <input
           ref={entrada}
@@ -117,7 +118,7 @@ export default function TicketsClient({ tickets, hoy }: { tickets: Ticket[]; hoy
           type="button"
           disabled={leyendo}
           onClick={() => entrada.current?.click()}
-          className="btn-primario rounded-xl px-5 py-3 font-medium disabled:opacity-60"
+          className="rounded-xl bg-cartel px-6 py-3.5 text-lg font-bold text-cartel-tinta hover:brightness-95 disabled:opacity-60"
         >
           {leyendo ? "Leyendo el ticket…" : "Subir ticket"}
         </button>
@@ -149,7 +150,7 @@ export default function TicketsClient({ tickets, hoy }: { tickets: Ticket[]; hoy
       )}
 
       {tickets.length > 0 && (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border rounded-2xl border border-border bg-surface px-4">
           {tickets.map((t) => (
             <li key={t.id}>
               <button
@@ -158,8 +159,8 @@ export default function TicketsClient({ tickets, hoy }: { tickets: Ticket[]; hoy
                 className="flex w-full items-center justify-between gap-4 py-3 text-left"
               >
                 <span className="text-sm text-paper">
-                  {nombreSuper(t.super)}
-                  <span className="block text-xs text-mist">
+                  <Insignia id={t.super} />
+                  <span className="mt-1.5 block text-xs text-mist">
                     {fechaCorta(t.fecha)} · {t.items.length}{" "}
                     {t.items.length === 1 ? "producto" : "productos"}
                     {t.medio_pago && ` · ${t.medio_pago}`}

@@ -96,7 +96,8 @@ export interface Encontrado {
   marca: string | null;
   imagen: string | null;
   unidad: "un" | "kg";
-  ofertas: { super: SuperId; precio: number }[];
+  /** De la más barata a la más cara. `oferta`: la promo por cantidad del súper. */
+  ofertas: { super: SuperId; precio: number; oferta: string | null }[];
 }
 
 export interface ItemTicket {

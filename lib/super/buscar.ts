@@ -43,7 +43,7 @@ export async function buscarProductos(
       const previo = mapa.get(codigo);
       if (previo) {
         if (!previo.ofertas.some((o) => o.super === s)) {
-          previo.ofertas.push({ super: s, precio: p.precio });
+          previo.ofertas.push({ super: s, precio: p.precio, oferta: p.oferta?.texto ?? null });
           previo.puesto = Math.min(previo.puesto, puesto);
         }
         previo.imagen ??= p.imagen;
@@ -54,7 +54,7 @@ export async function buscarProductos(
           marca: p.marca,
           imagen: p.imagen,
           unidad: p.unidad,
-          ofertas: [{ super: s, precio: p.precio }],
+          ofertas: [{ super: s, precio: p.precio, oferta: p.oferta?.texto ?? null }],
           puesto,
         });
       }
