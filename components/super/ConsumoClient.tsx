@@ -133,7 +133,7 @@ export default function ConsumoClient({
                       onClick={() =>
                         iniciar(async () => {
                           const res = await agregarHabituales([
-                            { id: c.producto!.id, cantidad: Math.max(1, Math.round(c.porCompra)) },
+                            { id: c.producto!.id, cantidad: c.sugerida },
                           ]);
                           setError(res.error);
                         })

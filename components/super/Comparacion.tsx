@@ -36,6 +36,13 @@ const pierdeOferta = (o: Opcion) =>
 
 const nombres = (items: ItemCarrito[]) => items.map((i) => i.nombre).join(", ");
 
+/** Carne común que en ese súper solo hay premium: su total no es del todo comparable. */
+const soloPremium = (o: Opcion, carrito: ItemCarrito[], precios: Precios) =>
+  carrito.filter((i) => {
+    const p = precios[o.super]?.[i.id];
+    return p && esTipo(i.ean) && !esTipoPremium(i.ean) && esPremium(p.nombre);
+  });
+
 export default function Comparacion({
   carrito,
   supers,
@@ -110,7 +117,15 @@ export default function Comparacion({
     );
   }
 
-  const masCaro = Math.max(...ranking.map((o) => o.comparable));
+  const premiumEn = new Map(ranking.map((o) => [o.super, soloPremium(o, carrito, precios)]));
+  // Contra un súper que solo tiene la carne premium, la diferencia sería engañosa.
+  const parejos = ranking.filter((o) => premiumEn.get(o.super)!.length === 0);
+  const masCaro = Math.max(mejor.comparable, ...parejos.map((o) => o.comparable));
+  // Lo que un súper no vende con ese código; suele tener uno igual o parecido.
+  const sinPar = carrito.flatMap((item) => {
+    const faltaEn = columnas.filter((s) => precios[s.id]?.[item.id] === null);
+    return faltaEn.length > 0 ? [{ item, faltaEn }] : [];
+  });
   // Lo que no tiene el súper recomendado, agrupado por dónde sale menos.
   const aparte = new Map<SuperId, { items: ItemCarrito[]; costo: number }>();
   for (const i of mejor.faltantes) {
@@ -137,8 +152,45 @@ export default function Comparacion({
         aparte={[...aparte]}
         hoy={hoy}
         ahorroPromo={sinPromos - mejor.comparable}
-        diferencia={ranking.length > 1 ? masCaro - mejor.comparable : 0}
+        diferencia={masCaro - mejor.comparable}
+        salvoPremium={parejos.length < ranking.length}
+        premium={premiumEn.get(mejor.super)!}
       />
+
+      {sinPar.length > 0 && (
+        <details open={sinPar.length <= 3} className="rounded-2xl border border-border bg-surface p-4">
+          <summary className="cursor-pointer font-bold text-paper">
+            {sinPar.length === 1
+              ? "Hay 1 producto que no está en todos los súper"
+              : `Hay ${sinPar.length} productos que no están en todos los súper`}
+          </summary>
+          <p className="mt-1 text-sm text-mist">
+            Donde falta, se suma lo que sale comprarlo en otro lado. Elegí uno parecido para
+            comparar mejor.
+          </p>
+          <ul className="mt-3 flex flex-col gap-3">
+            {sinPar.map(({ item, faltaEn }) => (
+              <li key={item.id} className="text-sm text-paper">
+                {item.nombre}
+                <span className="mt-1.5 flex flex-wrap gap-2">
+                  {faltaEn.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      disabled={pendiente}
+                      onClick={() => setEligiendo({ item, super: s.id })}
+                      aria-label={`Elegir uno parecido a ${item.nombre} en ${s.nombre}`}
+                      className="min-h-10 rounded-full border border-border px-3 text-xs text-gold hover:border-gold disabled:opacity-60"
+                    >
+                      Elegir en {s.nombre}
+                    </button>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       {dividida && (
         <div className="rounded-2xl border border-border bg-surface p-4">
@@ -224,7 +276,7 @@ export default function Comparacion({
         <h2 className="mb-3 text-xl font-bold text-paper">Mejor opción en cada súper</h2>
         <ul className="divide-y divide-border rounded-2xl border border-border bg-surface px-4">
           {ranking.map((o) => (
-            <Fila key={o.super} o={o} hoy={hoy} mejor={mejor} />
+            <Fila key={o.super} o={o} hoy={hoy} mejor={mejor} premium={premiumEn.get(o.super)!} />
           ))}
         </ul>
       </div>
@@ -270,7 +322,7 @@ export default function Comparacion({
                       <Foto src={i.imagen} className="mb-1.5 h-12 w-12" />
                       {i.nombre}
                       <span className="block text-xs text-mist">
-                        {esTipo(i.ean)
+                        {i.porKilo
                           ? `${i.cantidad.toLocaleString("es-AR")} kg`
                           : `× ${i.cantidad.toLocaleString("es-AR")}`}
                       </span>
@@ -396,6 +448,7 @@ export default function Comparacion({
             <Buscador
               soloEn={eligiendo.super}
               inicial={eligiendo.item.nombre.split(/\s+/).slice(0, 3).join(" ")}
+              parecidoA={eligiendo.item.nombre}
               accion="Usar este"
               onElegir={(p) => {
                 const { item, super: s } = eligiendo;
@@ -439,6 +492,8 @@ function Recomendada({
   hoy,
   ahorroPromo,
   diferencia,
+  salvoPremium,
+  premium,
 }: {
   o: Opcion;
   /** Lo que hay que comprar en otro súper porque este no lo tiene. */
@@ -446,6 +501,10 @@ function Recomendada({
   hoy: string;
   ahorroPromo: number;
   diferencia: number;
+  /** Algún súper quedó afuera de la diferencia por tener solo carne premium. */
+  salvoPremium: boolean;
+  /** Carne común del changuito que en este súper es premium. */
+  premium: ItemCarrito[];
 }) {
   return (
     <div className="rounded-2xl bg-cartel p-5 text-cartel-tinta sm:p-6">
@@ -499,7 +558,13 @@ function Recomendada({
         )}
         {o.ofertas > 0 && <p>Las ofertas por cantidad ya restan {plata(o.ofertas)}.</p>}
         {ahorroPromo > 0 && <p>El ahorro es contra lo más barato sin usar promos.</p>}
-        {diferencia > 0 && <p>Son {plata(diferencia)} menos que en el súper más caro.</p>}
+        {diferencia > 0 && (
+          <p>
+            Son {plata(diferencia)} menos que en el súper más caro
+            {salvoPremium && ", sin contar los que solo tienen carne premium"}.
+          </p>
+        )}
+        {premium.length > 0 && <p>Acá solo hay premium: {nombres(premium)}.</p>}
         {o.topeado && <p>Llegás al tope de la promo.</p>}
         {o.sinSuOferta.length > 0 && <p>{pierdeOferta(o)}.</p>}
         {o.evitar !== null && (
@@ -515,7 +580,17 @@ function Recomendada({
   );
 }
 
-function Fila({ o, hoy, mejor }: { o: Opcion; hoy: string; mejor: Opcion }) {
+function Fila({
+  o,
+  hoy,
+  mejor,
+  premium,
+}: {
+  o: Opcion;
+  hoy: string;
+  mejor: Opcion;
+  premium: ItemCarrito[];
+}) {
   const extra = o.comparable - mejor.comparable;
   return (
     <li className="flex items-start justify-between gap-4 py-3">
@@ -539,6 +614,9 @@ function Fila({ o, hoy, mejor }: { o: Opcion; hoy: string; mejor: Opcion }) {
             ` · Con ${plata(o.casi.falta)} más de compra entra el ${detallePromo(o.casi.promo)}`}
         </p>
         {o.sinSuOferta.length > 0 && <p className="text-xs text-mist">{pierdeOferta(o)}</p>}
+        {premium.length > 0 && (
+          <p className="text-xs text-gold">Más caro porque solo hay premium: {nombres(premium)}</p>
+        )}
         {o.faltantes.length > 0 && (
           <p className="text-xs text-mist">
             {o.faltantes.length === 1

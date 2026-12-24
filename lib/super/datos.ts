@@ -25,7 +25,13 @@ export const obtenerCarrito = cache(async (): Promise<ItemCarrito[]> => {
   if (!(await obtenerHogar())) return [];
   return (await sql`
     select p.id, p.ean, p.nombre, p.marca, p.imagen,
-           c.cantidad::float8 as cantidad
+           c.cantidad::float8 as cantidad,
+           p.ean like 'tipo:%' or exists (
+             select 1 from super_precios x
+             where x.dato->>'unidad' = 'kg' and (x.codigo = p.ean or (x.super, x.codigo) in (
+               select e.super, e.codigo from super_equivalencias e where e.producto_id = p.id
+             ))
+           ) as "porKilo"
     from super_carrito c join super_productos p on p.id = c.producto_id
     order by c.created_at, p.nombre
   `) as ItemCarrito[];

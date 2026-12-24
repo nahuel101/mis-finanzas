@@ -330,9 +330,14 @@ async function nombrarCodigos(codigos: string[]) {
   return mapa;
 }
 
-export async function guardarTicket(t: TicketLeido): Promise<Resultado> {
+/** Guarda un ticket nuevo o, con `id`, reemplaza los datos de uno guardado. */
+export async function guardarTicket(
+  t: TicketLeido,
+  id: string | null = null
+): Promise<Resultado> {
   const hogar = await obtenerHogar();
   if (!hogar) return SIN_SESION;
+  if (id !== null && !UUID.test(id)) return { error: "Ticket inválido." };
   const s = esSuper(t.super) ? t.super : "otro";
   if (!normalizarFecha(t.fecha)) return { error: "Elegí la fecha de la compra." };
   if (t.fecha > hoyArgentina()) return { error: "La fecha no puede ser futura." };
@@ -348,7 +353,9 @@ export async function guardarTicket(t: TicketLeido): Promise<Resultado> {
 
   const repetido = await sql`
     select 1 from super_tickets
-    where super = ${s} and fecha = ${t.fecha} and total = ${t.total} limit 1
+    where super = ${s} and fecha = ${t.fecha} and total = ${t.total}
+      and id is distinct from ${id}::uuid
+    limit 1
   `;
   if (repetido.length > 0) return { error: "Ese ticket ya está cargado." };
 
@@ -387,19 +394,51 @@ export async function guardarTicket(t: TicketLeido): Promise<Resultado> {
     vinculos.map((v) => [normalizarTexto(v.descripcion), v.producto_id])
   );
 
+  // 3) Al corregir, el producto con el que ya estaba identificado, si sigue existiendo.
+  const previos = items.flatMap((i) => (i.producto_id && UUID.test(i.producto_id) ? [i.producto_id] : []));
+  const existentes = new Set(
+    ((await sql`
+      select id from super_productos where id = any(${previos}::uuid[])
+    `) as { id: string }[]).map((p) => p.id)
+  );
+
   const filas = items.map((i, orden) => ({
     orden,
     descripcion: i.descripcion,
     cantidad: i.cantidad,
     importe: i.importe,
     producto_id:
-      (i.ean && porEan.get(i.ean)) ?? porTexto.get(normalizarTexto(i.descripcion)) ?? null,
+      (i.producto_id && existentes.has(i.producto_id) ? i.producto_id : null) ??
+      (i.ean && porEan.get(i.ean)) ??
+      porTexto.get(normalizarTexto(i.descripcion)) ?? null,
   }));
+  const medio = t.medio_pago ? recortar(t.medio_pago, 80) : null;
+  if (id) {
+    // Todo en una consulta: si algo falla, el ticket queda como estaba.
+    const cambiados = await sql`
+      with ticket as (
+        update super_tickets
+        set super = ${s}, fecha = ${t.fecha}, total = ${t.total}, medio_pago = ${medio}
+        where id = ${id}
+        returning id
+      ), viejos as (
+        delete from super_ticket_items where ticket_id in (select id from ticket)
+      )
+      insert into super_ticket_items (ticket_id, orden, descripcion, cantidad, importe, producto_id)
+      select ticket.id, x.orden, x.descripcion, x.cantidad, x.importe, x.producto_id
+      from ticket, jsonb_to_recordset(${JSON.stringify(filas)}::jsonb)
+        as x(orden int, descripcion text, cantidad numeric, importe numeric, producto_id uuid)
+      returning ticket_id
+    `;
+    if (cambiados.length === 0) return { error: "Ese ticket ya no existe." };
+    refrescar();
+    return OK;
+  }
   await sql`
     with nuevo as (
       insert into super_tickets (super, fecha, total, medio_pago, creado_por)
       values (${s}, ${t.fecha}, ${t.total},
-        ${t.medio_pago ? recortar(t.medio_pago, 80) : null}, ${hogar.yo.id})
+        ${medio}, ${hogar.yo.id})
       returning id
     )
     insert into super_ticket_items (ticket_id, orden, descripcion, cantidad, importe, producto_id)

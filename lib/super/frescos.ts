@@ -37,7 +37,7 @@ const VACIAS = new Set(
     "envasado envasada envase bandeja bolsa malla paquete sobre pieza pza trozo trozado granel unidad " +
     "feteado feteada feteados fetas feta finas fresco fresca frescos seleccionado seleccionada seleccion " +
     "signia coto carrefour jumbo disco vea dia check changomas maxima aprox parcialmente despinado comercial " +
-    "fraccionado porcionado minimo precio elegida elegido eviscerado"
+    "fraccionado porcionado minimo precio elegida elegido eviscerado ecuador cavendish"
   ).split(" ")
 );
 
@@ -65,7 +65,7 @@ const CARNES = new Set(
 const LINEA_SUPERIOR =
   /\b(?:premium|signia|novillito especial|la hacienda|huella natural|peso (?:aproximado|minimo) de la unidad)\b/;
 
-const singular = (p: string) =>
+export const singular = (p: string) =>
   p.length > 4 && /[lnrdz]es$/.test(p) && !/(?:nte|rne|lce|dre|ble|nde|rde)s$/.test(p)
     ? p.slice(0, -2)
     : p.length > 3 && p.endsWith("s") && !p.endsWith("ss")
@@ -78,7 +78,7 @@ const limpiar = (nombre: string) =>
     nombre.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
   );
 
-const sinTildes = (nombre: string) =>
+export const sinTildes = (nombre: string) =>
   nombre.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 /** Carne que el súper vende como línea superior. En la picada, "especial" es el tipo. */

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { CAMPO } from "@/components/compartido/Campos";
 import { plata } from "@/lib/compartido/formato";
 import { esPremium } from "@/lib/super/frescos";
-import { porMedida } from "@/lib/super/medida";
+import { leerContenido, porMedida } from "@/lib/super/medida";
+import { ordenarParecidos, otroTamano } from "@/lib/super/relevancia";
 import { nombreSuper } from "@/lib/super/tipos";
 import type { Encontrado, SuperId } from "@/lib/super/tipos";
 import Foto from "./Foto";
@@ -15,15 +16,20 @@ export default function Buscador({
   soloEn,
   inicial = "",
   accion = "Agregar",
+  parecidoA,
   onElegir,
 }: {
   soloEn?: SuperId;
   inicial?: string;
   accion?: string;
+  /** Nombre del producto a reemplazar: primero van los más parecidos en nombre y tamaño. */
+  parecidoA?: string;
   onElegir: (p: Encontrado) => void;
 }) {
   const [texto, setTexto] = useState(inicial);
-  const { activa, fallo, buscando, resultados, sinRespuesta } = useBusqueda(texto, soloEn);
+  const { activa, fallo, buscando, resultados: hallados, sinRespuesta } = useBusqueda(texto, soloEn);
+  const tamano = parecidoA ? leerContenido(parecidoA) : null;
+  const resultados = parecidoA ? ordenarParecidos(parecidoA, tamano, hallados) : hallados;
 
   return (
     <div className="flex flex-col gap-2">
@@ -68,6 +74,9 @@ export default function Buscador({
                     <span className="block text-sm text-paper">{p.nombre}</span>
                     {p.unidad === "kg" && esPremium(p.nombre) && (
                       <span className="block text-xs font-semibold text-gold">Premium</span>
+                    )}
+                    {otroTamano(tamano, p.contenido) && (
+                      <span className="block text-xs text-copper">Es de otro tamaño</span>
                     )}
                     <span className="block text-xs text-mist">
                       {plata(p.ofertas[0].precio)}

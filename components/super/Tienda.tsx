@@ -40,6 +40,7 @@ export default function Tienda({
   const [pendiente, iniciar] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [vaciando, setVaciando] = useState(false);
+  const [sacado, setSacado] = useState<ItemCarrito | null>(null);
   const [texto, setTexto] = useState("");
   // Con el changuito vacío se entra directo a una góndola.
   const [estante, setEstante] = useState<Estante | null>(
@@ -59,6 +60,7 @@ export default function Tienda({
 
   const cambiar = (id: string, cantidad: number) => {
     if (!Number.isFinite(cantidad) || cantidad < 0) return;
+    setSacado(cantidad === 0 ? (items.find((i) => i.id === id) ?? null) : null);
     ejecutar(
       () => cambiarCantidad(id, cantidad),
       () =>
@@ -188,7 +190,10 @@ export default function Tienda({
               <button
                 type="button"
                 onClick={() => {
-                  if (vaciando) ejecutar(vaciarCarrito, () => setItems([]));
+                  if (vaciando) {
+                    setSacado(null);
+                    ejecutar(vaciarCarrito, () => setItems([]));
+                  }
                   setVaciando(!vaciando);
                 }}
                 onBlur={() => setVaciando(false)}
@@ -198,6 +203,22 @@ export default function Tienda({
               </button>
             )}
           </div>
+
+          {sacado && !items.some((i) => i.id === sacado.id) && (
+            <div role="status" className="flex items-center justify-between gap-3 border-b border-border px-4 py-2 text-sm text-mist">
+              <span className="min-w-0 truncate">Sacaste {sacado.nombre}</span>
+              <button
+                type="button"
+                disabled={pendiente}
+                onClick={() =>
+                  ejecutar(() => agregarHabituales([{ id: sacado.id, cantidad: sacado.cantidad }]))
+                }
+                className="min-h-10 shrink-0 font-semibold text-gold disabled:opacity-60"
+              >
+                Deshacer
+              </button>
+            </div>
+          )}
 
           {habituales.length > 0 && (
             <div className="border-b border-border bg-acento-fondo px-4 py-3 text-sm">
@@ -234,8 +255,9 @@ export default function Tienda({
                         key={i.cantidad}
                         nombre={i.nombre}
                         valor={i.cantidad}
+                        porKilo={i.porKilo}
                         onCambio={(n) => cambiar(i.id, n)}
-                        className="mt-1.5 w-28"
+                        className="mt-1.5 w-32"
                       />
                     </div>
                   </li>
@@ -249,9 +271,6 @@ export default function Tienda({
                 >
                   Ver dónde me conviene
                 </button>
-                <p className="mt-2 text-xs text-mist">
-                  Para lo que va por kilo, escribí los kilos (ej. 0,5).
-                </p>
               </div>
             </>
           )}
@@ -454,6 +473,7 @@ function EnGondola({
             key={item.cantidad}
             nombre={p.nombre}
             valor={item.cantidad}
+            porKilo={p.unidad === "kg"}
             onCambio={(n) => onCambiar(item.id, n)}
             className="w-full"
           />
@@ -476,11 +496,14 @@ function EnGondola({
 function Cantidad({
   nombre,
   valor,
+  porKilo,
   onCambio,
   className = "",
 }: {
   nombre: string;
   valor: number;
+  /** De a medio kilo, y un cuarto como mínimo. */
+  porKilo: boolean;
   onCambio: (n: number) => void;
   className?: string;
 }) {
@@ -489,33 +512,38 @@ function Cantidad({
   const confirmar = () => {
     const n = Number(texto.replace(",", "."));
     if (texto.trim() && Number.isFinite(n) && n >= 0) {
-      if (n !== valor) onCambio(Math.round(n * 1000) / 1000);
+      if (n !== valor) onCambio(redondear(n));
     } else setTexto(inicial);
   };
-  const boton = "h-9 w-9 text-mist hover:text-gold";
+  const boton = "h-10 w-10 shrink-0 text-mist hover:text-gold";
+  const redondear = (n: number) => Math.round(n * 1000) / 1000;
+  const minimo = porKilo ? 0.25 : 1;
+  const menos = valor <= minimo ? 0 : redondear(Math.max(minimo, valor - (porKilo ? 0.5 : 1)));
+  const mas = porKilo ? (valor < 0.5 ? 0.5 : redondear(valor + 0.5)) : valor + 1;
   return (
     <span className={`flex shrink-0 items-center justify-between rounded-lg border border-border bg-ink ${className}`}>
       <button
         type="button"
-        aria-label={valor <= 1 ? `Sacar ${nombre}` : `Uno menos de ${nombre}`}
-        onClick={() => onCambio(valor <= 1 ? 0 : valor - 1)}
+        aria-label={menos === 0 ? `Sacar ${nombre}` : `Menos ${nombre}`}
+        onClick={() => onCambio(menos)}
         className={boton}
       >
-        {valor <= 1 ? "×" : "−"}
+        {menos === 0 ? "×" : "−"}
       </button>
       <input
         inputMode="decimal"
-        aria-label={`Cantidad de ${nombre}`}
+        aria-label={`${porKilo ? "Kilos" : "Cantidad"} de ${nombre}`}
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
         onBlur={confirmar}
         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
         className="font-mono-num w-9 bg-transparent text-center text-sm text-paper outline-none"
       />
+      {porKilo && <span className="text-xs text-mist">kg</span>}
       <button
         type="button"
-        aria-label={`Uno más de ${nombre}`}
-        onClick={() => onCambio(valor + 1)}
+        aria-label={`Más ${nombre}`}
+        onClick={() => onCambio(mas)}
         className={boton}
       >
         +

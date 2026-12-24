@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Insignia from "./Insignia";
 import Modal from "@/components/Modal";
 import { BotonBorrar, CAMPO } from "@/components/compartido/Campos";
@@ -11,8 +11,17 @@ import {
 } from "@/lib/actions/super";
 import { parseMonto } from "@/lib/compartido/calculos";
 import { fechaCorta, plata } from "@/lib/compartido/formato";
-import { SUPERS, nombreSuper } from "@/lib/super/tipos";
-import type { SuperId, Ticket, TicketLeido } from "@/lib/super/tipos";
+import { SUPERS, esSuper, nombreSuper } from "@/lib/super/tipos";
+import type { SuperId, Ticket } from "@/lib/super/tipos";
+import {
+  abrirRecordado,
+  alCambiarEnOtraPestana,
+  crearBorrador,
+  leerRecordado,
+  recordar,
+  type Borrador,
+  type Fila,
+} from "./borradorTicket";
 
 const LADO_MAXIMO = 2200;
 const PESO_MAXIMO = 4_000_000;
@@ -53,9 +62,13 @@ export default function TicketsClient({ tickets, hoy }: { tickets: Ticket[]; hoy
   const entrada = useRef<HTMLInputElement>(null);
   const [leyendo, iniciar] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [revisando, setRevisando] = useState<TicketLeido | null>(null);
+  const [revisando, setRevisando] = useState<{ borrador: Borrador; sinGuardar: boolean } | null>(null);
   const [viendo, setViendo] = useState<Ticket | null>(null);
   const [arrastrando, setArrastrando] = useState(false);
+  const [descartando, setDescartando] = useState(false);
+  const pendiente = abrirRecordado(
+    useSyncExternalStore(alCambiarEnOtraPestana, leerRecordado, () => null)
+  );
 
   const leer = (lista: FileList | null) => {
     const archivos = [...(lista ?? [])];
@@ -71,7 +84,7 @@ export default function TicketsClient({ tickets, hoy }: { tickets: Ticket[]; hoy
         for (const a of await preparar(archivos)) form.append("archivos", a);
         const res = await procesarTicket(form);
         if ("error" in res) setError(res.error);
-        else setRevisando(res.ticket);
+        else setRevisando({ borrador: crearBorrador(res.ticket), sinGuardar: true });
       } catch (e) {
         setError(e instanceof Error && e.message ? e.message : "No se pudo subir el ticket.");
       }
@@ -81,15 +94,46 @@ export default function TicketsClient({ tickets, hoy }: { tickets: Ticket[]; hoy
   if (revisando) {
     return (
       <Revision
-        inicial={revisando}
+        inicial={revisando.borrador}
+        sinGuardar={revisando.sinGuardar}
         hoy={hoy}
-        onListo={() => setRevisando(null)}
+        onListo={() => {
+          recordar(null);
+          setRevisando(null);
+        }}
       />
     );
   }
 
   return (
     <div className="flex flex-col gap-6">
+      {pendiente && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-acento-borde bg-acento-fondo px-4 py-3 text-sm text-paper">
+          <p className="min-w-0 flex-1 basis-60">
+            {pendiente.id ? "Quedó una corrección" : "Quedó un ticket"} sin guardar:{" "}
+            {nombreSuper(pendiente.super)}
+            {pendiente.fecha && `, ${fechaCorta(pendiente.fecha)}`}. Si cargás otro, se reemplaza.
+          </p>
+          <button
+            type="button"
+            onClick={() => setRevisando({ borrador: pendiente, sinGuardar: true })}
+            className="min-h-10 font-semibold text-gold"
+          >
+            Seguir
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (descartando) recordar(null);
+              setDescartando(!descartando);
+            }}
+            onBlur={() => setDescartando(false)}
+            className="min-h-10 text-copper"
+          >
+            {descartando ? "Sí, descartar" : "Descartar"}
+          </button>
+        </div>
+      )}
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -130,11 +174,14 @@ export default function TicketsClient({ tickets, hoy }: { tickets: Ticket[]; hoy
           type="button"
           onClick={() =>
             setRevisando({
-              super: "coto",
-              fecha: hoy,
-              total: 0,
-              medio_pago: null,
-              items: [{ descripcion: "", ean: null, cantidad: 1, importe: 0 }],
+              borrador: crearBorrador({
+                super: "coto",
+                fecha: hoy,
+                total: 0,
+                medio_pago: null,
+                items: [{ descripcion: "", ean: null, cantidad: 1, importe: 0 }],
+              }),
+              sinGuardar: false,
             })
           }
           className="text-sm text-gold"
@@ -178,14 +225,43 @@ export default function TicketsClient({ tickets, hoy }: { tickets: Ticket[]; hoy
         onClose={() => setViendo(null)}
         title={viendo ? `${nombreSuper(viendo.super)}, ${fechaCorta(viendo.fecha)}` : ""}
       >
-        {viendo && <Detalle ticket={viendo} onListo={() => setViendo(null)} />}
+        {viendo && (
+          <Detalle
+            ticket={viendo}
+            onListo={() => setViendo(null)}
+            onCorregir={() => {
+              const { id, super: s, items, ...resto } = viendo;
+              setViendo(null);
+              setRevisando({
+                borrador: crearBorrador(
+                  {
+                    ...resto,
+                    super: esSuper(s) ? s : "otro",
+                    items: items.map((i) => ({ ...i, ean: null })),
+                  },
+                  id
+                ),
+                sinGuardar: false,
+              });
+            }}
+          />
+        )}
       </Modal>
     </div>
   );
 }
 
-function Detalle({ ticket, onListo }: { ticket: Ticket; onListo: () => void }) {
+function Detalle({
+  ticket,
+  onListo,
+  onCorregir,
+}: {
+  ticket: Ticket;
+  onListo: () => void;
+  onCorregir: () => void;
+}) {
   const [confirmando, setConfirmando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [, iniciar] = useTransition();
   return (
     <div className="flex flex-col gap-4">
@@ -205,13 +281,26 @@ function Detalle({ ticket, onListo }: { ticket: Ticket; onListo: () => void }) {
           Total <span className="font-mono-num">{plata(ticket.total)}</span>
         </li>
       </ul>
+      {error && (
+        <p role="alert" className="text-sm text-copper">
+          {error}
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={onCorregir}
+        className="btn-primario rounded-xl px-6 py-3 font-medium"
+      >
+        Corregir
+      </button>
       <BotonBorrar
         confirmando={confirmando}
         onPedir={() => setConfirmando(true)}
         onConfirmar={() =>
           iniciar(async () => {
-            await eliminarTicket(ticket.id);
-            onListo();
+            const res = await eliminarTicket(ticket.id);
+            if (res.error) setError(res.error);
+            else onListo();
           })
         }
       />
@@ -219,41 +308,35 @@ function Detalle({ ticket, onListo }: { ticket: Ticket; onListo: () => void }) {
   );
 }
 
-interface FilaEditable {
-  clave: number;
-  descripcion: string;
-  ean: string | null;
-  cantidad: string;
-  importe: string;
-}
-
-const aTexto = (n: number) => (n ? String(n).replace(".", ",") : "");
-
 function Revision({
   inicial,
+  sinGuardar,
   hoy,
   onListo,
 }: {
-  inicial: TicketLeido;
+  inicial: Borrador;
+  /** Ya tiene datos que se perderían, aunque todavía no se toque nada. */
+  sinGuardar: boolean;
   hoy: string;
   onListo: () => void;
 }) {
   const [s, setSuper] = useState<SuperId | "otro">(inicial.super);
   const [fecha, setFecha] = useState(inicial.fecha);
-  const [total, setTotal] = useState(aTexto(inicial.total));
-  const [medio, setMedio] = useState(inicial.medio_pago ?? "");
-  const proxima = useRef(inicial.items.length);
-  const [filas, setFilas] = useState<FilaEditable[]>(() =>
-    inicial.items.map((i, clave) => ({
-      clave,
-      descripcion: i.descripcion,
-      ean: i.ean,
-      cantidad: aTexto(i.cantidad),
-      importe: aTexto(i.importe),
-    }))
-  );
+  const [total, setTotal] = useState(inicial.total);
+  const [medio, setMedio] = useState(inicial.medio);
+  const proxima = useRef(Math.max(-1, ...inicial.filas.map((f) => f.clave)) + 1);
+  const [filas, setFilas] = useState<Fila[]>(inicial.filas);
+  const [descartando, setDescartando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [guardando, iniciar] = useTransition();
+
+  // Se va guardando en el navegador: salir de la pantalla no pierde lo cargado.
+  const actual: Borrador = { id: inicial.id, super: s, fecha, total, medio, filas };
+  const texto = JSON.stringify(actual);
+  const hayCambios = sinGuardar || texto !== JSON.stringify(inicial);
+  useEffect(() => {
+    if (hayCambios) recordar(JSON.parse(texto));
+  }, [hayCambios, texto]);
 
   // El importe puede ser negativo (una devolución); parseMonto no lo admite.
   const leerImporte = (t: string) =>
@@ -262,7 +345,7 @@ function Revision({
   const totalLeido = total.trim() ? parseMonto(total) : suma;
   const diferencia = totalLeido - suma;
 
-  const editar = (clave: number, cambio: Partial<FilaEditable>) =>
+  const editar = (clave: number, cambio: Partial<Fila>) =>
     setFilas(filas.map((f) => (f.clave === clave ? { ...f, ...cambio } : f)));
 
   const guardar = () =>
@@ -273,6 +356,8 @@ function Revision({
         ean: f.ean,
         cantidad: Number(f.cantidad.replace(",", ".")),
         importe: leerImporte(f.importe),
+        producto_id:
+          f.producto?.descripcion === f.descripcion.trim() ? f.producto.id : null,
       }));
       if (items.some((i) => !i.descripcion || !(i.cantidad > 0) || Number.isNaN(i.importe))) {
         setError("Completá descripción, cantidad e importe en todos los renglones.");
@@ -282,13 +367,16 @@ function Revision({
         setError("Revisá el total.");
         return;
       }
-      const res = await guardarTicket({
-        super: s,
-        fecha,
-        total: Math.round(totalLeido * 100) / 100,
-        medio_pago: medio.trim() || null,
-        items,
-      });
+      const res = await guardarTicket(
+        {
+          super: s,
+          fecha,
+          total: Math.round(totalLeido * 100) / 100,
+          medio_pago: medio.trim() || null,
+          items,
+        },
+        inicial.id
+      );
       if (res.error) setError(res.error);
       else onListo();
     });
@@ -296,7 +384,9 @@ function Revision({
   const etiqueta = "flex min-w-0 flex-col gap-1.5 text-xs text-mist";
   return (
     <div className="flex flex-col gap-5">
-      <h2 className="text-sm font-medium text-paper">Revisá los datos antes de guardar</h2>
+      <h2 className="text-sm font-medium text-paper">
+        {inicial.id ? "Corregí el ticket" : "Revisá los datos antes de guardar"}
+      </h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className={etiqueta}>
           Súper
@@ -420,10 +510,19 @@ function Revision({
           onClick={guardar}
           className="btn-primario rounded-xl px-6 py-3 font-medium disabled:opacity-60"
         >
-          {guardando ? "Guardando…" : "Guardar ticket"}
+          {guardando ? "Guardando…" : inicial.id ? "Guardar cambios" : "Guardar ticket"}
         </button>
-        <button type="button" onClick={onListo} className="px-4 py-3 text-sm text-mist">
-          Descartar
+        <button
+          type="button"
+          disabled={guardando}
+          onClick={() => {
+            if (descartando || !hayCambios) onListo();
+            else setDescartando(true);
+          }}
+          onBlur={() => setDescartando(false)}
+          className={`rounded-xl px-4 py-3 text-sm ${descartando ? "bg-copper font-medium text-ink" : "text-mist"}`}
+        >
+          {descartando ? "Sí, descartar" : hayCambios ? "Descartar" : "Volver"}
         </button>
       </div>
     </div>

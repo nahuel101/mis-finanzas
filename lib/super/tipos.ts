@@ -101,6 +101,8 @@ export interface Producto {
 
 export interface ItemCarrito extends Producto {
   cantidad: number;
+  /** Se vende por peso: la cantidad son kilos. */
+  porKilo: boolean;
 }
 
 /** precios[super][productoId]: null si no lo vende; ausente si no se pudo consultar. */
@@ -129,6 +131,8 @@ export interface ItemTicket {
   ean: string | null;
   cantidad: number;
   importe: number;
+  /** Al corregir un ticket: el producto con el que ya estaba identificado. */
+  producto_id?: string | null;
 }
 
 export interface TicketLeido {

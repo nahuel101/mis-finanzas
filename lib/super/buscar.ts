@@ -11,6 +11,7 @@ import {
 } from "./frescos";
 import { buscarCodigos, buscarTexto } from "./fuentes";
 import { contenidoDe } from "./medida";
+import { lejania } from "./relevancia";
 import type { Encontrado, Precio, SuperId } from "./tipos";
 
 /** Sin acentos, espacios ni puntos: "1kg" y "1 Kg." quedan iguales. */
@@ -120,8 +121,8 @@ function agruparFrescos(porSuper: { super: SuperId; precios: Precio[] }[]) {
 
 /**
  * Busca en esos súper y junta los resultados por código de
- * barras. Primero van los que coinciden con más palabras y, entre esos, los que
- * se consiguen en más lugares.
+ * barras. Primero van los que coinciden con más palabras; entre esos, los que son
+ * lo buscado y no algo que lo contiene, y después los que están en más lugares.
  */
 export async function buscarProductos(
   texto: string,
@@ -188,10 +189,11 @@ export async function buscarProductos(
     return palabras.filter((p) => nombre.includes(p)).length;
   };
   const resultados = [...mapa.values()]
-    .map((e) => ({ ...e, aciertos: coincide(e) }))
+    .map((e) => ({ ...e, aciertos: coincide(e), lejos: lejania(texto, e) }))
     .sort(
       (a, b) =>
         b.aciertos - a.aciertos ||
+        a.lejos - b.lejos ||
         b.ofertas.length - a.ofertas.length ||
         a.puesto - b.puesto
     )

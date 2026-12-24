@@ -1,4 +1,5 @@
 import { normalizarTexto } from "./codigos";
+import { esTipo } from "./frescos";
 import type { Producto, Ticket } from "./tipos";
 
 export interface Consumo {
@@ -13,8 +14,8 @@ export interface Consumo {
   precios: { fecha: string; super: string; unitario: number }[];
   /** Días promedio entre compras. Null con menos de dos fechas. */
   cadaDias: number | null;
-  /** Unidades que se llevan por compra, en promedio. */
-  porCompra: number;
+  /** Lo que se lleva por compra: unidades enteras, o cuartos de kilo si va por peso. */
+  sugerida: number;
   /** Ya pasó el tiempo habitual desde la última compra. */
   tocaReponer: boolean;
 }
@@ -75,7 +76,10 @@ export function calcularConsumo(
           unitario: f.importe / f.cantidad,
         })),
         cadaDias,
-        porCompra: cantidad / fechas.length,
+        sugerida:
+          (g.producto && esTipo(g.producto.ean)) || filas.some((f) => !Number.isInteger(f.cantidad))
+            ? Math.max(0.25, Math.round((cantidad / fechas.length) * 4) / 4)
+            : Math.max(1, Math.round(cantidad / fechas.length)),
         tocaReponer: cadaDias !== null && dias(ultima, hoy) >= cadaDias,
       };
     })

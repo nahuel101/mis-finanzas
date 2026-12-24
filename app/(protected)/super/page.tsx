@@ -31,7 +31,7 @@ export default async function SuperPage() {
     .map((c) => ({
       id: c.producto!.id,
       nombre: c.nombre,
-      cantidad: Math.max(1, Math.round(c.porCompra)),
+      cantidad: c.sugerida,
     }));
 
   return (

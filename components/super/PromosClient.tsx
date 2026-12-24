@@ -135,9 +135,15 @@ function Tarjeta({
 }) {
   const [, iniciar] = useTransition();
   const [texto, setTexto] = useState(usado ? String(usado).replace(".", ",") : "");
+  const [errorUsado, setErrorUsado] = useState<string | null>(null);
+  const [borrando, setBorrando] = useState(false);
   const guardar = () => {
     const n = texto.trim() ? parseMonto(texto) : 0;
-    if (Number.isNaN(n)) return onError("Ingresá un monto válido.");
+    if (Number.isNaN(n)) return setErrorUsado("Ingresá un monto válido.");
+    if (p.tope && n > p.tope) {
+      return setErrorUsado(`El tope es ${plata(p.tope)}. Si ya lo usaste todo, poné ese monto.`);
+    }
+    setErrorUsado(null);
     if (n !== usado) iniciar(async () => onError((await guardarUsado(p.clave, n)).error));
   };
   return (
@@ -189,6 +195,8 @@ function Tarjeta({
             inputMode="decimal"
             placeholder="$ 0"
             value={texto}
+            aria-invalid={errorUsado !== null}
+            aria-describedby={errorUsado ? `usado-${p.clave}` : undefined}
             onChange={(e) => setTexto(e.target.value)}
             onBlur={guardar}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
@@ -196,13 +204,22 @@ function Tarjeta({
           />
         </label>
       )}
+      {errorUsado && (
+        <p id={`usado-${p.clave}`} role="alert" className="text-xs text-copper">
+          {errorUsado} No se guardó.
+        </p>
+      )}
       {p.origen === "manual" && (
         <button
           type="button"
-          onClick={() => iniciar(async () => onError((await eliminarPromo(p.clave)).error))}
-          className="self-start text-xs text-copper"
+          onClick={() => {
+            if (borrando) iniciar(async () => onError((await eliminarPromo(p.clave)).error));
+            setBorrando(!borrando);
+          }}
+          onBlur={() => setBorrando(false)}
+          className={`min-h-10 self-start rounded-lg text-xs ${borrando ? "bg-copper px-3 font-medium text-ink" : "text-copper"}`}
         >
-          Borrar promo
+          {borrando ? "Sí, borrar promo" : "Borrar promo"}
         </button>
       )}
     </li>
