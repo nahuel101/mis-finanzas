@@ -170,7 +170,7 @@ export interface Dividida {
 }
 
 export interface Analisis {
-  /** Mejor opción de cada súper en la semana, de más barata a más cara. */
+  /** Mejor opción de cada súper: primero la recomendada y después de barata a cara. */
   ranking: Opcion[];
   /** Mejor opción de cada día abierto de los próximos 7. */
   porDia: Opcion[];
@@ -178,6 +178,23 @@ export interface Analisis {
   dividida: Dividida | null;
   /** Productos que no se consiguen en ningún súper consultado. */
   sinPrecio: ItemCarrito[];
+}
+
+/** Repartir la lista en más lugares se recomienda solo si ahorra al menos esto. */
+const AHORRO_POR_REPARTIR = 0.1;
+
+/**
+ * La más barata, salvo que otra tenga más de la lista y cueste casi lo mismo:
+ * ahí conviene no andar de súper en súper.
+ */
+function recomendada(ops: Opcion[]): Opcion {
+  const orden = [...ops].sort(
+    (a, b) => a.comparable - b.comparable || a.faltantes.length - b.faltantes.length
+  );
+  const barata = orden[0];
+  const menosFaltan = Math.min(...ops.map((o) => o.faltantes.length));
+  const completa = orden.find((o) => o.faltantes.length === menosFaltan)!;
+  return barata.comparable <= completa.comparable * (1 - AHORRO_POR_REPARTIR) ? barata : completa;
 }
 
 export function analizar(
@@ -310,7 +327,7 @@ export function analizar(
     return { ranking: [], porDia: [], dividida: null, sinPrecio };
   }
 
-  const ranking = activos
+  const porSuper = activos
     .map((s) => {
       const suyas = todas.filter((o) => o.super === s);
       const mejor = mejorDe(suyas);
@@ -322,7 +339,16 @@ export function analizar(
       return { ...mejor, anulada };
     })
     .sort((a, b) => a.comparable - b.comparable);
-  const porDia = fechas.map((f) => mejorDe(todas.filter((o) => o.fecha === f)));
+  const elegida = recomendada(porSuper);
+  const ranking = [elegida, ...porSuper.filter((o) => o !== elegida)];
+  const porDia = fechas.map((f) => {
+    const delDia = todas.filter((o) => o.fecha === f);
+    // Ningún día puede verse más barato que la recomendación por repartir la lista.
+    const posibles = delDia.filter(
+      (o) => o.comparable >= elegida.comparable || o.faltantes.length <= elegida.faltantes.length
+    );
+    return recomendada(posibles.length > 0 ? posibles : delDia);
+  });
 
   // Dos compras: cada producto va donde sale menos con la promo de ese lugar.
   // Ir a dos lugares se sugiere solo si ahorra al menos un 3%.

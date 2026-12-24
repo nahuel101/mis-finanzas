@@ -121,6 +121,10 @@ export default function Comparacion({
   // Contra un súper que solo tiene la carne premium, la diferencia sería engañosa.
   const parejos = ranking.filter((o) => premiumEn.get(o.super)!.length === 0);
   const masCaro = Math.max(mejor.comparable, ...parejos.map((o) => o.comparable));
+  // Se recomienda otro más completo aunque haya uno algo más barato repartiendo la lista.
+  const repartida = ranking
+    .filter((o) => o.comparable < mejor.comparable)
+    .sort((a, b) => a.comparable - b.comparable)[0];
   // Lo que un súper no vende con ese código; suele tener uno igual o parecido.
   const sinPar = carrito.flatMap((item) => {
     const faltaEn = columnas.filter((s) => precios[s.id]?.[item.id] === null);
@@ -155,6 +159,7 @@ export default function Comparacion({
         diferencia={masCaro - mejor.comparable}
         salvoPremium={parejos.length < ranking.length}
         premium={premiumEn.get(mejor.super)!}
+        repartida={repartida ?? null}
       />
 
       {sinPar.length > 0 && (
@@ -494,6 +499,7 @@ function Recomendada({
   diferencia,
   salvoPremium,
   premium,
+  repartida,
 }: {
   o: Opcion;
   /** Lo que hay que comprar en otro súper porque este no lo tiene. */
@@ -505,6 +511,8 @@ function Recomendada({
   salvoPremium: boolean;
   /** Carne común del changuito que en este súper es premium. */
   premium: ItemCarrito[];
+  /** La opción más barata, si no es esta porque le falta más de la lista. */
+  repartida: Opcion | null;
 }) {
   return (
     <div className="rounded-2xl bg-cartel p-5 text-cartel-tinta sm:p-6">
@@ -562,6 +570,13 @@ function Recomendada({
           <p>
             Son {plata(diferencia)} menos que en el súper más caro
             {salvoPremium && ", sin contar los que solo tienen carne premium"}.
+          </p>
+        )}
+        {repartida && (
+          <p>
+            {o.faltantes.length === 0 ? "Acá está toda tu lista" : "Es el que más tiene de tu lista"}.
+            Empezando por {nombreSuper(repartida.super)} y comprando el resto en otro lado pagarías{" "}
+            {plata(o.comparable - repartida.comparable)} menos.
           </p>
         )}
         {premium.length > 0 && <p>Acá solo hay premium: {nombres(premium)}.</p>}
@@ -629,7 +644,13 @@ function Fila({
       <div className="shrink-0 text-right">
         <p className="font-mono-num text-lg font-bold text-paper">{plata(o.comparable)}</p>
         <p className="font-mono-num text-xs text-mist">
-          {extra > 0 ? `+${plata(extra)}` : "El más barato"}
+          {o === mejor
+            ? "Recomendado"
+            : extra < 0
+              ? `−${plata(-extra)}, repartiendo la lista`
+              : extra > 0
+                ? `+${plata(extra)}`
+                : "Mismo precio"}
         </p>
       </div>
     </li>
