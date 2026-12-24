@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CAMPO } from "@/components/compartido/Campos";
 import { plata } from "@/lib/compartido/formato";
+import { esPremium } from "@/lib/super/frescos";
 import { porMedida } from "@/lib/super/medida";
 import { nombreSuper } from "@/lib/super/tipos";
 import type { Encontrado, SuperId } from "@/lib/super/tipos";
@@ -65,6 +66,9 @@ export default function Buscador({
                   <Foto src={p.imagen} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm text-paper">{p.nombre}</span>
+                    {p.unidad === "kg" && esPremium(p.nombre) && (
+                      <span className="block text-xs font-semibold text-gold">Premium</span>
+                    )}
                     <span className="block text-xs text-mist">
                       {plata(p.ofertas[0].precio)}
                       {p.unidad === "kg" && " el kilo"} en {nombreSuper(p.ofertas[0].super)}

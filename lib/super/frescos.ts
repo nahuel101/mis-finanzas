@@ -46,7 +46,7 @@ const IGUALES: Record<string, string> = {
   morron: "pimiento", hass: "", granny: "gran", cripp: "lady", garron: "",
   red: "redondo", rama: "racimo", muzzarella: "mozzarella", muzarela: "mozzarella",
   mozarella: "mozzarella", musarela: "mozzarella", muzzarela: "mozzarella",
-  coreano: "anco",
+  coreano: "anco", picanha: "picana",
 };
 
 /** Cortes que son siempre del mismo animal: aclararlo no los distingue. */
@@ -57,10 +57,13 @@ const DE_POLLO = new Set(["pechuga", "suprema", "muslo", "alita", "pata"]);
 const CARNES = new Set(
   (
     "lomo vacio asado nalga cuadril peceto matambre entrana bife roast paleta picana osobuco colita " +
-    "palomita cuadrada churrasco milanesa falda tortuguita marucha aranita costilla costeleta"
+    "bondiola palomita cuadrada churrasco milanesa falda tortuguita marucha aranita costilla costeleta"
   ).split(" ")
 );
-const LINEA_SUPERIOR = /\b(?:premium|signia|novillito especial|la hacienda|huella natural)\b/;
+// Coto no la nombra: del mismo corte vende dos, y la más cara es siempre la que
+// aclara el "peso aproximado (o mínimo) de la unidad".
+const LINEA_SUPERIOR =
+  /\b(?:premium|signia|novillito especial|la hacienda|huella natural|peso (?:aproximado|minimo) de la unidad)\b/;
 
 const singular = (p: string) =>
   p.length > 4 && /[lnrdz]es$/.test(p) && !/(?:nte|rne|lce|dre|ble|nde|rde)s$/.test(p)
@@ -84,7 +87,8 @@ export function esPremium(nombre: string): boolean {
   return (
     LINEA_SUPERIOR.test(t) &&
     !/\bpicada\b/.test(t) &&
-    t.split(/[^a-z]+/).some((p) => CARNES.has(singular(p)))
+    // "Envasado al vacío" no es el corte "vacío".
+    t.replace(/\bal vacio\b/g, " ").split(/[^a-z]+/).some((p) => CARNES.has(singular(p)))
   );
 }
 
