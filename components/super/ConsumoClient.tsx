@@ -6,6 +6,7 @@ import { CAMPO } from "@/components/compartido/Campos";
 import { agregarHabituales, vincularDescripcion } from "@/lib/actions/super";
 import { fechaCorta, plata } from "@/lib/compartido/formato";
 import { normalizarTexto } from "@/lib/super/codigos";
+import { equivalentesDe } from "@/lib/super/frescos";
 import { leerContenido, porMedida } from "@/lib/super/medida";
 import type { Consumo } from "@/lib/super/consumo";
 import Buscador from "./Buscador";
@@ -169,6 +170,7 @@ export default function ConsumoClient({
                     nombre: p.nombre,
                     marca: p.marca,
                     imagen: p.imagen,
+                    equivalentes: equivalentesDe(p),
                   });
                   setError(res.error);
                 });

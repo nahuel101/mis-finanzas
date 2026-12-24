@@ -27,6 +27,31 @@ const DIBUJOS: Record<Pasillo["id"], React.ReactNode> = {
       <path d="M8 18c4-3 6 3 9 1s4-2 7-1v6H8z" className="opacity-35" fill="#000" />
     </>
   ),
+  carniceria: (
+    <>
+      <path d="M12 5c7-2 15 2 16 9 1 6-4 9-9 9-4 0-5 4-9 4-5 0-7-5-6-10C5 11 7 6 12 5z" />
+      <circle cx="17" cy="13" r="3.5" className="opacity-35" fill="#000" />
+    </>
+  ),
+  pescaderia: (
+    <>
+      <path d="M3 9c3 1 5 3 6 5 3-4 7-6 11-6 5 0 8 4 10 8-2 4-5 8-10 8-4 0-8-2-11-6-1 2-3 4-6 5 1-5 1-9 0-14z" />
+      <circle cx="23" cy="14" r="1.8" className="opacity-50" fill="#000" />
+    </>
+  ),
+  verduleria: (
+    <>
+      <path d="M16 9c-6-3-12 1-12 9 0 6 4 11 8 11 2 0 3-1 4-1s2 1 4 1c4 0 8-5 8-11 0-8-6-12-12-9z" />
+      <path d="M16 9c0-3 2-6 6-6 0 3-2 6-6 6z" />
+      <path d="M8 18c0-3 1-5 4-6" className="opacity-35" fill="none" stroke="#000" strokeWidth="2.2" strokeLinecap="round" />
+    </>
+  ),
+  fiambres: (
+    <>
+      <path d="M4 24 27 6c2 5 2 13 0 18z" />
+      <path d="M13 20a2 2 0 1 0 .1 0zM21 13a2.300 2.300 0 1 0 .1 0zM21 21a1.500 1.500 0 1 0 .1 0z" className="opacity-35" fill="#000" />
+    </>
+  ),
   panaderia: (
     <>
       <path d="M4 14c0-4 3-6 7-6h10c4 0 7 2 7 6 0 2-1 3-2 3v7a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-7c-1 0-2-1-2-3z" />

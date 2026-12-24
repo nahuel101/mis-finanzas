@@ -55,6 +55,10 @@ export interface Precio {
   precio: number;
   unidad: "un" | "kg";
   oferta: Oferta | null;
+  /** Producto pedido por kilo que acá viene en envases cerrados de estos kilos. */
+  envase?: number;
+  /** Kilos de la pieza más chica que vende online. */
+  pieza?: number | null;
   /** Contenido que informa el súper. Los precios guardados antes no lo traen. */
   contenido?: Contenido | null;
   /** Tiene algún descuento del súper (importa si la promo lo excluye). */
@@ -110,7 +114,14 @@ export interface Encontrado {
   unidad: "un" | "kg";
   contenido: Contenido | null;
   /** De la más barata a la más cara. `oferta`: la promo por cantidad del súper. */
-  ofertas: { super: SuperId; precio: number; oferta: string | null }[];
+  ofertas: {
+    super: SuperId;
+    precio: number;
+    oferta: string | null;
+    /** En los tipos ("lomo"): qué producto de ese súper se está comparando. */
+    codigo?: string;
+    nombre?: string;
+  }[];
 }
 
 export interface ItemTicket {

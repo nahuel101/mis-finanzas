@@ -5,6 +5,7 @@ import { sql } from "@/lib/db";
 import { obtenerHogar } from "@/lib/compartido/datos";
 import { hoyArgentina } from "@/lib/compartido/fechas";
 import { esCodigoInterno, esEan, normalizarFecha, normalizarTexto } from "@/lib/super/codigos";
+import { TIPO_VALIDO, esTipo } from "@/lib/super/frescos";
 import { buscarCodigos } from "@/lib/super/fuentes";
 import { ErrorTicket, TIPOS_IMAGEN, leerTicket, type ArchivoTicket } from "@/lib/super/ticket";
 import { MEDIOS, SUPERS, esSuper } from "@/lib/super/tipos";
@@ -33,14 +34,23 @@ export interface ProductoElegido {
   nombre: string;
   marca: string | null;
   imagen: string | null;
+  /** En un tipo ("lomo"): el producto de cada súper que se compara. */
+  equivalentes?: { super: string; codigo: string; nombre: string }[];
 }
 
 async function guardarProducto(p: ProductoElegido): Promise<string | null> {
   const nombre = recortar(p.nombre, 200);
   const [origen, interno] = p.codigo.split(":");
-  const esPropio = Boolean(interno);
+  const tipo = esTipo(p.codigo);
+  const esPropio = Boolean(interno) && !tipo;
+  const equivalentes = tipo
+    ? (p.equivalentes ?? [])
+        .filter((e) => esSuper(e.super) && /^\d{6,14}$/.test(e.codigo))
+        .slice(0, SUPERS.length)
+    : [];
+  if (tipo && (!TIPO_VALIDO.test(p.codigo) || equivalentes.length === 0)) return null;
   if (!nombre) return null;
-  if (esPropio ? !esSuper(origen) || !esCodigoInterno(interno) : !/^\d{6,14}$/.test(p.codigo)) {
+  if (!tipo && (esPropio ? !esSuper(origen) || !esCodigoInterno(interno) : !/^\d{6,14}$/.test(p.codigo))) {
     return null;
   }
   const imagen = /^https:\/\//.test(p.imagen ?? "") ? p.imagen!.slice(0, 500) : null;
@@ -52,6 +62,17 @@ async function guardarProducto(p: ProductoElegido): Promise<string | null> {
     returning id
   `) as { id: string }[];
   const id = filas[0].id;
+  if (tipo) {
+    // No pisa un similar que ya hayan elegido a mano.
+    const filas = equivalentes.map((e) => ({ ...e, nombre: recortar(e.nombre, 200) }));
+    await sql`
+      insert into super_equivalencias (producto_id, super, codigo, nombre)
+      select ${id}, x.super, x.codigo, x.nombre
+      from jsonb_to_recordset(${JSON.stringify(filas)}::jsonb)
+        as x(super text, codigo text, nombre text)
+      on conflict do nothing
+    `;
+  }
   if (esPropio) {
     // Jumbo, Disco y Vea comparten la numeración interna.
     const cadena = CENCOSUD.includes(origen as SuperId) ? CENCOSUD : [origen];

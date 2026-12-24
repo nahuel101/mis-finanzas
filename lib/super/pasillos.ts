@@ -25,6 +25,30 @@ export const PASILLOS = [
     estantes: ["Leche entera", "Yogur", "Queso crema", "Manteca", "Dulce de leche", "Queso rallado"],
   },
   {
+    id: "carniceria",
+    nombre: "Carnicería",
+    color: "#9f1f2b",
+    estantes: ["Asado", "Vacío", "Lomo", "Nalga", "Bola de lomo", "Cuadril", "Peceto", "Bife", "Picada", "Bondiola", "Suprema", "Pollo"],
+  },
+  {
+    id: "pescaderia",
+    nombre: "Pescadería",
+    color: "#0f6c8f",
+    estantes: ["Filet de merluza", "Salmón", "Langostinos", "Merluza", "Trucha"],
+  },
+  {
+    id: "verduleria",
+    nombre: "Verdulería",
+    color: "#3d7d1f",
+    estantes: ["Tomate", "Papa", "Cebolla", "Zanahoria", "Lechuga", "Zapallo", "Pimiento", "Banana", "Manzana", "Naranja", "Limón", "Palta"],
+  },
+  {
+    id: "fiambres",
+    nombre: "Fiambres",
+    color: "#a8482f",
+    estantes: ["Jamón cocido", "Jamón crudo", "Salame", "Queso cremoso", "Queso tybo", "Mozzarella", "Mortadela"],
+  },
+  {
     id: "panaderia",
     nombre: "Panadería",
     color: "#a87708",

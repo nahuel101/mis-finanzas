@@ -10,6 +10,7 @@ import {
   type Resultado,
 } from "@/lib/actions/super";
 import { plata } from "@/lib/compartido/formato";
+import { equivalentesDe, esPremium, esTipo, esTipoPremium } from "@/lib/super/frescos";
 import { porMedida } from "@/lib/super/medida";
 import { PASILLOS, type Pasillo } from "@/lib/super/pasillos";
 import { nombreSuper } from "@/lib/super/tipos";
@@ -76,6 +77,7 @@ export default function Tienda({
         nombre: p.nombre,
         marca: p.marca,
         imagen: p.imagen,
+        equivalentes: equivalentesDe(p),
       })
     );
 
@@ -112,7 +114,7 @@ export default function Tienda({
         </label>
 
         <nav aria-label="Pasillos" className="sin-barra -mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
-          <ul className="flex gap-2 py-1 lg:grid lg:grid-cols-8 lg:gap-3">
+          <ul className="flex gap-2 py-1 lg:grid lg:grid-cols-6 lg:gap-3">
             {PASILLOS.map((p) => {
               const activo = estante?.pasillo.id === p.id && texto.trim().length < 3;
               return (
@@ -125,7 +127,7 @@ export default function Tienda({
                       setEstante(activo ? null : { pasillo: p, texto: p.estantes[0] });
                     }}
                     style={{ background: p.color }}
-                    className={`flex h-24 w-24 flex-col items-center justify-center gap-1.5 rounded-2xl text-[13px] font-semibold text-white transition-transform hover:-translate-y-0.5 lg:w-full ${
+                    className={`flex h-24 w-24 flex-col items-center justify-center gap-1.5 rounded-2xl text-[13px] font-semibold text-white transition-transform hover:-translate-y-0.5 lg:h-20 lg:w-full ${
                       activo ? "ring-4 ring-cartel" : ""
                     }`}
                   >
@@ -394,6 +396,10 @@ function EnGondola({
   const caro = p.ofertas[p.ofertas.length - 1];
   const oferta = p.ofertas.find((o) => o.oferta);
   const medida = porMedida(barato.precio, p.contenido);
+  const soloPremium =
+    esTipo(p.codigo) && !esTipoPremium(p.codigo)
+      ? p.ofertas.filter((o) => o.nombre && esPremium(o.nombre))
+      : [];
   return (
     <li className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
       <div className="relative h-36 bg-white p-3">
@@ -425,6 +431,14 @@ function EnGondola({
         <p className="line-clamp-3 text-sm leading-snug text-paper" title={p.nombre}>
           {p.nombre}
         </p>
+        {esTipo(p.codigo) && (
+          <p className="text-xs text-sage">Mismo tipo en {p.ofertas.length} súper</p>
+        )}
+        {soloPremium.length > 0 && (
+          <p className="text-xs text-gold">
+            Solo premium en {soloPremium.map((o) => nombreSuper(o.super)).join(", ")}
+          </p>
+        )}
         <p className="mt-auto text-xs leading-relaxed text-mist">
           <Insignia id={barato.super} />
           {p.ofertas.length > 1 && (

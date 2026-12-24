@@ -30,16 +30,21 @@ export function leerOferta(texto: string): Oferta | null {
   return null;
 }
 
+/** Cuántas unidades se pagan. Pedido por kilo y envasado: los envases que alcancen. */
+export const unidades = (p: Precio, cantidad: number) =>
+  p.envase ? Math.ceil(cantidad / p.envase - 1e-6) : cantidad;
+
 /** Lo que cobra el súper por esa cantidad, con su oferta ya aplicada. */
 export function importe(p: Precio, cantidad: number): number {
+  const n = unidades(p, cantidad);
   const bonificadas = p.oferta
-    ? Math.floor(cantidad / p.oferta.cada) * p.oferta.bonifica
+    ? Math.floor(n / p.oferta.cada) * p.oferta.bonifica
     : 0;
-  return redondear(p.precio * (cantidad - bonificadas));
+  return redondear(p.precio * (n - bonificadas));
 }
 
 const conOferta = (p: Precio, cantidad: number) =>
-  p.rebajado || (p.oferta !== null && cantidad >= p.oferta.cada);
+  p.rebajado || (p.oferta !== null && unidades(p, cantidad) >= p.oferta.cada);
 
 /** Precio sin oferta sobre el que corre esa promo, o null si la oferta queda. */
 const reemplazo = (p: Precio, promo: Promo | null) =>
@@ -69,7 +74,8 @@ export function comprar(
   let lista = 0;
   let subtotal = 0;
   let base = 0;
-  for (const { precio, cantidad } of items) {
+  for (const { precio, cantidad: pedida } of items) {
+    const cantidad = unidades(precio, pedida);
     const entero = reemplazo(precio, promo);
     if (entero !== null) {
       lista += entero * cantidad;
@@ -77,10 +83,10 @@ export function comprar(
       base += entero * cantidad;
       continue;
     }
-    const costo = importe(precio, cantidad);
+    const costo = importe(precio, pedida);
     lista += precio.precio * cantidad;
     subtotal += costo;
-    if (!promo?.excluyeOfertas || !conOferta(precio, cantidad)) base += costo;
+    if (!promo?.excluyeOfertas || !conOferta(precio, pedida)) base += costo;
   }
   subtotal = redondear(subtotal);
   base = redondear(base);
@@ -327,7 +333,7 @@ export function analizar(
     if (!p) return Infinity;
     const entero = reemplazo(p, c.promo);
     if (entero !== null) {
-      return entero * i.cantidad * (1 - c.promo!.porcentaje / 100);
+      return entero * unidades(p, i.cantidad) * (1 - c.promo!.porcentaje / 100);
     }
     const alcanza =
       c.promo && !(c.promo.excluyeOfertas && conOferta(p, i.cantidad));

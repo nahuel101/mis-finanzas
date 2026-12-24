@@ -3,6 +3,8 @@ import { cache } from "react";
 import { sql } from "@/lib/db";
 import { obtenerHogar } from "@/lib/compartido/datos";
 import { hoyArgentina } from "@/lib/compartido/fechas";
+import { buscarTipo, mediana } from "./buscar";
+import { esTipo, porKilo, precioPorKilo } from "./frescos";
 import { buscarCodigos } from "./fuentes";
 import { promosOficiales } from "./promos";
 import { SUPERS } from "./tipos";
@@ -136,8 +138,11 @@ export async function obtenerPrecios(productos: Producto[]): Promise<{
   const equivalente = new Map(
     equivalencias.map((e) => [`${e.super}|${e.producto_id}`, e.codigo])
   );
+  // Un tipo ("lomo") sin producto conocido en ese súper se busca por nombre, y
+  // lo encontrado se guarda con el código del tipo.
   const codigoDe = (s: SuperId, p: Producto) =>
-    equivalente.get(`${s}|${p.id}`) ?? (esInterno(p.ean) ? null : p.ean);
+    equivalente.get(`${s}|${p.id}`) ??
+    (esInterno(p.ean) && !esTipo(p.ean) ? null : p.ean);
 
   const codigos = [
     ...new Set(
@@ -163,14 +168,15 @@ export async function obtenerPrecios(productos: Producto[]): Promise<{
   const ahora = Date.now();
   const sinRespuesta: SuperId[] = [];
   const nuevos: { super: SuperId; codigo: string; dato: Precio | null }[] = [];
+  const vencido = (s: SuperId, c: string) => {
+    const previo = conocidos.get(`${s}|${c}`);
+    return !previo || ahora - previo.en > VIGENCIA_MS;
+  };
   await Promise.all(
     supers.map(async (s) => {
       const vencidos = [
         ...new Set(productos.flatMap((p) => codigoDe(s, p) ?? [])),
-      ].filter((c) => {
-        const previo = conocidos.get(`${s}|${c}`);
-        return !previo || ahora - previo.en > VIGENCIA_MS;
-      });
+      ].filter((c) => !esTipo(c) && vencido(s, c));
       if (vencidos.length === 0) return;
       try {
         const encontrados = await buscarCodigos(s, vencidos);
@@ -181,6 +187,33 @@ export async function obtenerPrecios(productos: Producto[]): Promise<{
         }
       } catch (e) {
         console.error(`Precios de ${s}:`, e);
+        sinRespuesta.push(s);
+      }
+    })
+  );
+  // Después de los códigos, para tener con qué comparar el precio encontrado.
+  await Promise.all(
+    supers.map(async (s) => {
+      if (sinRespuesta.includes(s)) return;
+      const faltan = productos.filter((p) => {
+        const c = codigoDe(s, p);
+        return c !== null && esTipo(c) && vencido(s, c);
+      });
+      const res = await Promise.allSettled(
+        faltan.map(async (p) => {
+          const otros = supers.flatMap((o) => {
+            const codigo = codigoDe(o, p);
+            const dato = codigo && !esTipo(codigo) ? conocidos.get(`${o}|${codigo}`)?.dato : null;
+            return (dato && precioPorKilo(dato)) || [];
+          });
+          const dato = await buscarTipo(s, p.ean, p.nombre, otros.length ? mediana(otros) : undefined);
+          nuevos.push({ super: s, codigo: p.ean, dato });
+          conocidos.set(`${s}|${p.ean}`, { dato, en: ahora });
+        })
+      );
+      const fallo = res.find((r) => r.status === "rejected");
+      if (fallo) {
+        console.error(`Frescos de ${s}:`, fallo.reason);
         sinRespuesta.push(s);
       }
     })
@@ -204,7 +237,7 @@ export async function obtenerPrecios(productos: Producto[]): Promise<{
       const codigo = codigoDe(s, p);
       const previo = codigo ? conocidos.get(`${s}|${codigo}`) : undefined;
       if (previo) {
-        columna[p.id] = previo.dato;
+        columna[p.id] = esTipo(p.ean) ? porKilo(previo.dato) : previo.dato;
         masViejo = Math.min(masViejo, previo.en);
       } else if (!codigo) columna[p.id] = null;
     }

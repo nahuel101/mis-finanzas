@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import Modal from "@/components/Modal";
 import { actualizarPrecios, elegirEquivalente } from "@/lib/actions/super";
 import { fechaCorta, plata } from "@/lib/compartido/formato";
-import { sumarDias, diaSemana, importe, type Analisis, type Opcion } from "@/lib/super/calculo";
+import { sumarDias, diaSemana, importe, unidades, type Analisis, type Opcion } from "@/lib/super/calculo";
+import { alVacio, esPremium, esTipo, esTipoPremium } from "@/lib/super/frescos";
 import { contenidoDe, porMedida } from "@/lib/super/medida";
 import { DIAS, DIAS_LARGOS, SUPERS, nombreSuper } from "@/lib/super/tipos";
 import type { ItemCarrito, Precios, Promo, SuperId } from "@/lib/super/tipos";
@@ -22,6 +23,9 @@ function cuando(fecha: string, hoy: string) {
   const dia = DIAS_LARGOS[diaSemana(fecha)];
   return fecha === hoy ? `hoy, ${dia}` : `el ${dia} ${fechaCorta(fecha)}`;
 }
+
+const kilos = (n: number) =>
+  n < 1 ? `${Math.round(n * 1000)} g` : `${n.toLocaleString("es-AR")} kg`;
 
 const cualquierDia = (o: Opcion) =>
   o.evitar === null ? "cualquier día" : `cualquier día menos el ${DIAS_LARGOS[o.evitar]}`;
@@ -266,7 +270,9 @@ export default function Comparacion({
                       <Foto src={i.imagen} className="mb-1.5 h-12 w-12" />
                       {i.nombre}
                       <span className="block text-xs text-mist">
-                        × {i.cantidad.toLocaleString("es-AR")}
+                        {esTipo(i.ean)
+                          ? `${i.cantidad.toLocaleString("es-AR")} kg`
+                          : `× ${i.cantidad.toLocaleString("es-AR")}`}
                       </span>
                     </th>
                     {columnas.map((s) => {
@@ -287,10 +293,10 @@ export default function Comparacion({
                       }
                       const costo = importe(p, i.cantidad);
                       const medida =
-                        p.unidad === "kg"
+                        p.unidad === "kg" || p.envase
                           ? null
                           : porMedida(p.precio, p.codigo === i.ean ? envase : contenidoDe(p));
-                      const aplica = p.oferta && i.cantidad >= p.oferta.cada;
+                      const aplica = p.oferta && unidades(p, i.cantidad) >= p.oferta.cada;
                       const contenido = (
                         <>
                           <span
@@ -298,9 +304,27 @@ export default function Comparacion({
                           >
                             {plata(costo)}
                           </span>
-                          {(i.cantidad !== 1 || p.unidad === "kg") && (
+                          {(i.cantidad !== 1 || p.unidad === "kg" || p.envase) && (
                             <span className="font-mono-num block whitespace-nowrap text-xs text-mist">
-                              {plata(p.precio)} {p.unidad === "kg" ? "/kg" : "c/u"}
+                              {p.envase
+                                ? `${plata(p.precio / p.envase)} /kg`
+                                : `${plata(p.precio)} ${p.unidad === "kg" ? "/kg" : "c/u"}`}
+                            </span>
+                          )}
+                          {esTipo(i.ean) && !esTipoPremium(i.ean) && esPremium(p.nombre) && (
+                            <span className="block text-xs font-semibold text-gold">Premium</span>
+                          )}
+                          {esTipo(i.ean) && alVacio(p.nombre) && (
+                            <span className="block text-xs text-mist">al vacío</span>
+                          )}
+                          {p.envase && (
+                            <span className="block text-xs text-mist">
+                              {unidades(p, i.cantidad)} de {kilos(p.envase)}
+                            </span>
+                          )}
+                          {p.unidad === "kg" && p.pieza && p.pieza > i.cantidad * 1.01 && (
+                            <span className="block text-xs text-gold">
+                              Online, desde {kilos(p.pieza)}
                             </span>
                           )}
                           {medida && (
@@ -337,9 +361,10 @@ export default function Comparacion({
                               type="button"
                               onClick={() => setEligiendo({ item: i, super: s.id })}
                               title={p.nombre}
-                              className="text-xs text-mist underline decoration-border underline-offset-2 hover:text-gold"
+                              aria-label={`Cambiar ${p.nombre} por otro similar en ${s.nombre}`}
+                              className="max-w-28 text-xs leading-snug text-mist underline decoration-border underline-offset-2 hover:text-gold"
                             >
-                              similar
+                              {esTipo(i.ean) ? <span className="line-clamp-2">{p.nombre}</span> : "similar"}
                             </button>
                           )}
                         </td>
@@ -363,8 +388,10 @@ export default function Comparacion({
         {eligiendo && (
           <div className="flex flex-col gap-3">
             <p className="text-sm text-mist">
-              En lugar de “{eligiendo.item.nombre}”. Fijate que sea el mismo tamaño: se compara el
-              precio tal cual.
+              En lugar de “{eligiendo.item.nombre}”.{" "}
+              {esTipo(eligiendo.item.ean)
+                ? "Se compara por kilo, aunque venga envasado."
+                : "Fijate que sea el mismo tamaño: se compara el precio tal cual."}
             </p>
             <Buscador
               soloEn={eligiendo.super}
@@ -389,7 +416,9 @@ export default function Comparacion({
                   iniciar(async () => void (await elegirEquivalente(item.id, s, null)));
                 }}
               >
-                Quitar el producto similar
+                {esTipo(eligiendo.item.ean)
+                  ? "Elegir automáticamente"
+                  : "Quitar el producto similar"}
               </button>
             )}
           </div>

@@ -55,6 +55,7 @@ interface ProductoVtex {
     itemId: string;
     ean?: string;
     measurementUnit?: string;
+    unitMultiplier?: number;
     images?: { imageUrl: string }[];
     sellers: {
       sellerId: string;
@@ -109,6 +110,7 @@ function leerVtex(productos: ProductoVtex[]): Precio[] {
           url: p.link ?? null,
           precio: venta.Price,
           unidad: i.measurementUnit === "kg" ? "kg" : "un",
+          pieza: i.measurementUnit === "kg" ? (i.unitMultiplier ?? null) : null,
           contenido: contenidoVtex(p),
           oferta: ofertas[0] ?? null,
           // Cencosud informa el precio de lista en otra escala.
