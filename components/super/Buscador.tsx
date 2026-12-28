@@ -9,7 +9,7 @@ import { ordenarParecidos, otroTamano } from "@/lib/super/relevancia";
 import { nombreSuper } from "@/lib/super/tipos";
 import type { Encontrado, SuperId } from "@/lib/super/tipos";
 import Foto from "./Foto";
-import { useBusqueda } from "./useBusqueda";
+import { avisoBusqueda, useBusqueda } from "./useBusqueda";
 
 /** Busca productos por nombre o código de barras mientras se escribe. */
 export default function Buscador({
@@ -27,7 +27,8 @@ export default function Buscador({
   onElegir: (p: Encontrado) => void;
 }) {
   const [texto, setTexto] = useState(inicial);
-  const { activa, fallo, buscando, resultados: hallados, sinRespuesta } = useBusqueda(texto, soloEn);
+  const busqueda = useBusqueda(texto, soloEn);
+  const hallados = busqueda.resultados;
   const tamano = parecidoA ? leerContenido(parecidoA) : null;
   const resultados = parecidoA ? ordenarParecidos(parecidoA, tamano, hallados) : hallados;
 
@@ -43,15 +44,7 @@ export default function Buscador({
         className={CAMPO}
       />
       <p className="text-xs text-mist empty:hidden" aria-live="polite">
-        {fallo
-          ? "No se pudo buscar. Probá de nuevo."
-          : buscando
-            ? "Buscando en los súper…"
-            : activa && resultados.length === 0
-              ? "No hay resultados. Probá con menos palabras."
-              : activa && sinRespuesta.length > 0
-                ? `No respondió: ${sinRespuesta.map(nombreSuper).join(", ")}.`
-                : ""}
+        {avisoBusqueda(busqueda, soloEn)}
       </p>
       {resultados.length > 0 && (
         <ul

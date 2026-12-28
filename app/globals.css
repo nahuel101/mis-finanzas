@@ -160,6 +160,11 @@ input::-webkit-date-and-time-value {
   border-radius: 4px;
 }
 
+/* La ventana recibe el foco al abrirse, pero no es un control */
+dialog:focus-visible {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

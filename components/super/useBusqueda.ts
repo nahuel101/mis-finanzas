@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { nombreSuper } from "@/lib/super/tipos";
 import type { Encontrado, SuperId } from "@/lib/super/tipos";
 
 type Respuesta = { resultados: Encontrado[]; sinRespuesta: SuperId[] };
@@ -52,4 +53,20 @@ export function useBusqueda(texto: string, soloEn?: SuperId, elegidos?: SuperId[
     resultados: actual?.resultados ?? [],
     sinRespuesta: actual?.sinRespuesta ?? [],
   };
+}
+
+/** Qué pasó con la búsqueda. Si un súper no respondió no hay que culpar a las palabras. */
+export function avisoBusqueda(
+  { activa, fallo, buscando, resultados, sinRespuesta }: ReturnType<typeof useBusqueda>,
+  soloEn?: SuperId
+) {
+  if (fallo) return "No se pudo buscar. Probá de nuevo.";
+  if (!activa) return "";
+  if (buscando) return soloEn ? `Buscando en ${nombreSuper(soloEn)}…` : "Buscando en los súper…";
+  const caidos = sinRespuesta.map(nombreSuper).join(", ");
+  if (soloEn && caidos) return `${caidos} no está respondiendo. Probá más tarde.`;
+  if (resultados.length > 0) return caidos && `No respondió: ${caidos}.`;
+  return caidos
+    ? `No encontramos resultados, pero no respondió: ${caidos}. Probá más tarde.`
+    : "No hay resultados. Probá con menos palabras.";
 }

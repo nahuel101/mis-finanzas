@@ -19,7 +19,7 @@ import ElegirSupers from "./ElegirSupers";
 import Foto from "./Foto";
 import IconoPasillo from "./IconoPasillo";
 import Insignia from "./Insignia";
-import { useBusqueda } from "./useBusqueda";
+import { avisoBusqueda, useBusqueda } from "./useBusqueda";
 
 type Estante = { pasillo: Pasillo; texto: string };
 
@@ -28,6 +28,7 @@ export default function Tienda({
   supers,
   habituales,
   comparacion,
+  resumen,
 }: {
   carrito: ItemCarrito[];
   /** Con cuáles se compara. */
@@ -35,6 +36,8 @@ export default function Tienda({
   /** Productos que por frecuencia ya toca reponer y no están en el carrito. */
   habituales: { id: string; cantidad: number; nombre: string }[];
   comparacion: React.ReactNode;
+  /** Súper, día y total recomendados. Null con el changuito vacío. */
+  resumen: { franja: React.ReactNode; changuito: React.ReactNode; monto: React.ReactNode } | null;
 }) {
   const [items, setItems] = useOptimistic(carrito);
   const [pendiente, iniciar] = useTransition();
@@ -46,6 +49,9 @@ export default function Tienda({
   const [estante, setEstante] = useState<Estante | null>(
     carrito.length === 0 ? { pasillo: PASILLOS[1], texto: PASILLOS[1].estantes[0] } : null
   );
+  // Si ya hay una lista, la respuesta importa más que recorrer pasillos. No cambia
+  // al agregar el primero, para que la góndola no se mueva bajo el dedo.
+  const [compacto] = useState(carrito.length > 0);
   const donde = useRef<HTMLDivElement>(null);
   const changuito = useRef<HTMLElement>(null);
 
@@ -88,9 +94,14 @@ export default function Tienda({
     setEstante(null);
   };
 
+  const recalculando = `transition-opacity ${pendiente ? "opacity-50" : ""}`;
+
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <div className="flex flex-col gap-5">
+      <div className={`flex flex-col ${compacto ? "gap-4" : "gap-5"}`}>
+        {resumen && !busqueda.activa && (
+          <div className={`lg:hidden ${recalculando}`}>{resumen.franja}</div>
+        )}
         <label className="relative block">
           <span className="sr-only">Buscar un producto</span>
           <svg
@@ -116,7 +127,9 @@ export default function Tienda({
         </label>
 
         <nav aria-label="Pasillos" className="sin-barra -mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
-          <ul className="flex gap-2 py-1 lg:grid lg:grid-cols-6 lg:gap-3">
+          <ul
+            className={`flex gap-2 py-1 lg:grid ${compacto ? "lg:grid-cols-12" : "lg:grid-cols-6 lg:gap-3"}`}
+          >
             {PASILLOS.map((p) => {
               const activo = estante?.pasillo.id === p.id && texto.trim().length < 3;
               return (
@@ -129,11 +142,15 @@ export default function Tienda({
                       setEstante(activo ? null : { pasillo: p, texto: p.estantes[0] });
                     }}
                     style={{ background: p.color }}
-                    className={`flex h-24 w-24 flex-col items-center justify-center gap-1.5 rounded-2xl text-[13px] font-semibold text-white transition-transform hover:-translate-y-0.5 lg:h-20 lg:w-full ${
+                    className={`flex flex-col items-center justify-center font-semibold text-white transition-transform hover:-translate-y-0.5 lg:w-full ${
+                      compacto
+                        ? "h-16 w-20 gap-1 rounded-xl text-xs tracking-tight"
+                        : "h-24 w-24 gap-1.5 rounded-2xl text-[13px] lg:h-20"
+                    } ${
                       activo ? "ring-4 ring-cartel" : ""
                     }`}
                   >
-                    <IconoPasillo id={p.id} className="h-10 w-10" />
+                    <IconoPasillo id={p.id} className={compacto ? "h-7 w-7" : "h-10 w-10"} />
                     {p.nombre}
                   </button>
                 </li>
@@ -142,7 +159,7 @@ export default function Tienda({
           </ul>
         </nav>
 
-        <ElegirSupers elegidos={supers} />
+        <ElegirSupers elegidos={supers} plegado={compacto} />
       </div>
 
       {error && (
@@ -204,6 +221,18 @@ export default function Tienda({
             )}
           </div>
 
+          {/* En el celular, sin góndola abierta, ya está en la franja de arriba. */}
+          {resumen && items.length > 0 && (
+            <div
+              aria-live="polite"
+              className={`border-b border-border px-4 py-3 ${recalculando} ${
+                busqueda.activa ? "" : "max-lg:sr-only"
+              }`}
+            >
+              {resumen.changuito}
+            </div>
+          )}
+
           {sacado && !items.some((i) => i.id === sacado.id) && (
             <div role="status" className="flex items-center justify-between gap-3 border-b border-border px-4 py-2 text-sm text-mist">
               <span className="min-w-0 truncate">Sacaste {sacado.nombre}</span>
@@ -263,7 +292,7 @@ export default function Tienda({
                   </li>
                 ))}
               </ul>
-              <div className="border-t border-border px-4 py-3">
+              <div className={`border-t border-border px-4 py-3 ${busqueda.activa ? "" : "lg:hidden"}`}>
                 <button
                   type="button"
                   onClick={() => donde.current?.scrollIntoView({ behavior: "smooth" })}
@@ -276,7 +305,11 @@ export default function Tienda({
           )}
         </section>
 
-        <div ref={donde} className="min-w-0 scroll-mt-4 lg:col-start-1">
+        <div
+          ref={donde}
+          id="respuesta"
+          className={`min-w-0 scroll-mt-4 lg:col-start-1 ${recalculando}`}
+        >
           {comparacion}
         </div>
       </div>
@@ -289,7 +322,10 @@ export default function Tienda({
           className="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-30 mx-auto flex max-w-md items-center justify-center gap-2 rounded-full border-4 border-ink bg-cartel py-3 font-bold text-cartel-tinta shadow-lg lg:hidden"
         >
           <Icono nombre="carrito" className="h-5 w-5" />
-          Ver changuito ({items.length})
+          <span>
+            Ver changuito ({items.length})
+            <span className={recalculando}>{resumen?.monto}</span>
+          </span>
         </button>
       )}
     </div>
@@ -301,7 +337,7 @@ function Gondola({
   estante,
   onEstante,
   onCerrar,
-  busqueda: { buscando, fallo, resultados, sinRespuesta },
+  busqueda,
   items,
   pendiente,
   onAgregar,
@@ -317,6 +353,7 @@ function Gondola({
   onAgregar: (p: Encontrado) => void;
   onCambiar: (id: string, cantidad: number) => void;
 }) {
+  const { buscando, resultados } = busqueda;
   const [todos, setTodos] = useState(false);
   const visibles = todos ? resultados : resultados.slice(0, 12);
   const porCodigo = new Map(items.map((i) => [i.ean, i]));
@@ -354,15 +391,7 @@ function Gondola({
       )}
 
       <p className="mt-3 text-sm text-mist empty:hidden" aria-live="polite">
-        {fallo
-          ? "No se pudo buscar. Probá de nuevo."
-          : buscando
-            ? "Recorriendo los súper…"
-            : resultados.length === 0
-              ? "No hay resultados. Probá con menos palabras."
-              : sinRespuesta.length > 0
-                ? `No respondió: ${sinRespuesta.map(nombreSuper).join(", ")}.`
-                : ""}
+        {avisoBusqueda(busqueda)}
       </p>
 
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">

@@ -2,12 +2,20 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { cambiarSuper } from "@/lib/actions/super";
-import { SUPERS } from "@/lib/super/tipos";
+import { SUPERS, nombreSuper } from "@/lib/super/tipos";
 import type { SuperId } from "@/lib/super/tipos";
 import Insignia from "./Insignia";
 
 /** Con qué súper se compara. Los que no están marcados no se consultan. */
-export default function ElegirSupers({ elegidos }: { elegidos: SuperId[] }) {
+export default function ElegirSupers({
+  elegidos,
+  plegado = false,
+}: {
+  elegidos: SuperId[];
+  /** Arranca en una sola línea, con un botón para cambiarlos. */
+  plegado?: boolean;
+}) {
+  const [abierto, setAbierto] = useState(!plegado);
   const [activos, setActivos] = useOptimistic(
     elegidos,
     (lista, { id, activo }: { id: SuperId; activo: boolean }) =>
@@ -15,6 +23,28 @@ export default function ElegirSupers({ elegidos }: { elegidos: SuperId[] }) {
   );
   const [pendiente, iniciar] = useTransition();
   const [error, setError] = useState<string | null>(null);
+
+  if (!abierto) {
+    return (
+      <p className="flex flex-wrap items-center gap-x-2 text-sm text-mist">
+        <span>
+          Comparando en{" "}
+          <span className="font-medium text-paper">
+            {elegidos.length === SUPERS.length
+              ? `los ${SUPERS.length} súper`
+              : elegidos.map(nombreSuper).join(", ")}
+          </span>
+        </span>
+        <button
+          type="button"
+          onClick={() => setAbierto(true)}
+          className="min-h-11 px-1 font-semibold text-gold lg:min-h-8"
+        >
+          Cambiar
+        </button>
+      </p>
+    );
+  }
 
   return (
     <fieldset className="min-w-0">

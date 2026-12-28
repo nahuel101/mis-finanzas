@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import Comparacion from "@/components/super/Comparacion";
+import Resumen from "@/components/super/Resumen";
 import Tienda from "@/components/super/Tienda";
 import { hoyArgentina } from "@/lib/compartido/fechas";
 import { analizar } from "@/lib/super/calculo";
@@ -50,11 +51,39 @@ export default async function SuperPage() {
           </Suspense>
         )
       }
+      resumen={
+        carrito.length > 0
+          ? {
+              franja: (
+                <Suspense
+                  fallback={
+                    <p className="flex min-h-16 items-center rounded-2xl bg-cartel px-4 text-sm font-medium text-cartel-tinta">
+                      Buscando dónde te conviene…
+                    </p>
+                  }
+                >
+                  <Respuesta forma="franja" />
+                </Suspense>
+              ),
+              changuito: (
+                <Suspense fallback={<p className="text-sm text-mist">Calculando el total…</p>}>
+                  <Respuesta forma="changuito" />
+                </Suspense>
+              ),
+              monto: (
+                <Suspense fallback={null}>
+                  <Respuesta forma="monto" />
+                </Suspense>
+              ),
+            }
+          : null
+      }
     />
   );
 }
 
-async function Resultado() {
+/** Se usa en varios lugares de la pantalla: se calcula una sola vez por pedido. */
+const calcular = cache(async () => {
   const carrito = await obtenerCarrito();
   const [{ precios, sinRespuesta, consultado }, { promos, avisos }, medios, usados, supers] =
     await Promise.all([
@@ -65,6 +94,27 @@ async function Resultado() {
       obtenerSupers(),
     ]);
   const hoy = hoyArgentina();
+  return {
+    carrito,
+    supers,
+    precios,
+    medios,
+    hoy,
+    consultado,
+    sinRespuesta,
+    avisos,
+    analisis: analizar(carrito, precios, promos, medios, usados, hoy),
+  };
+});
+
+async function Respuesta({ forma }: { forma: "franja" | "changuito" | "monto" }) {
+  const { analisis, hoy } = await calcular();
+  return <Resumen mejor={analisis.ranking[0]} hoy={hoy} forma={forma} />;
+}
+
+async function Resultado() {
+  const { carrito, supers, precios, medios, hoy, consultado, sinRespuesta, avisos, analisis } =
+    await calcular();
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {medios.length === 0 && (
@@ -79,7 +129,7 @@ async function Resultado() {
         carrito={carrito}
         supers={supers}
         precios={precios}
-        analisis={analizar(carrito, precios, promos, medios, usados, hoy)}
+        analisis={analisis}
         hoy={hoy}
         consultado={consultado}
         sinRespuesta={sinRespuesta}

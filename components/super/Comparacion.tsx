@@ -10,6 +10,7 @@ import { contenidoDe, porMedida } from "@/lib/super/medida";
 import { DIAS, DIAS_LARGOS, SUPERS, nombreSuper } from "@/lib/super/tipos";
 import type { ItemCarrito, Precios, Promo, SuperId } from "@/lib/super/tipos";
 import Buscador from "./Buscador";
+import { cualquierDia, cuando } from "./cuando";
 import Foto from "./Foto";
 import Insignia from "./Insignia";
 
@@ -19,22 +20,23 @@ export function detallePromo(p: Promo) {
   return `${p.porcentaje}% ${p.nombre}`;
 }
 
-function cuando(fecha: string, hoy: string) {
-  const dia = DIAS_LARGOS[diaSemana(fecha)];
-  return fecha === hoy ? `hoy, ${dia}` : `el ${dia} ${fechaCorta(fecha)}`;
-}
-
 const kilos = (n: number) =>
   n < 1 ? `${Math.round(n * 1000)} g` : `${n.toLocaleString("es-AR")} kg`;
-
-const cualquierDia = (o: Opcion) =>
-  o.evitar === null ? "cualquier día" : `cualquier día menos el ${DIAS_LARGOS[o.evitar]}`;
 
 /** Aviso de los productos que ese día pierden una oferta por la promo. */
 const pierdeOferta = (o: Opcion) =>
   `Ese día el ${o.promo!.porcentaje}% reemplaza la oferta de ${nombres(o.sinSuOferta)}`;
 
 const nombres = (items: ItemCarrito[]) => items.map((i) => i.nombre).join(", ");
+
+/** Lo que online se vende por pieza más grande que lo pedido: el total no sale así. */
+const conPieza = (o: Opcion, carrito: ItemCarrito[], precios: Precios) =>
+  carrito.flatMap((i) => {
+    const p = precios[o.super]?.[i.id];
+    return p?.unidad === "kg" && p.pieza && p.pieza > i.cantidad * 1.01
+      ? [`${i.nombre} (desde ${kilos(p.pieza)})`]
+      : [];
+  });
 
 /** Carne común que en ese súper solo hay premium: su total no es del todo comparable. */
 const soloPremium = (o: Opcion, carrito: ItemCarrito[], precios: Precios) =>
@@ -159,6 +161,7 @@ export default function Comparacion({
         diferencia={masCaro - mejor.comparable}
         salvoPremium={parejos.length < ranking.length}
         premium={premiumEn.get(mejor.super)!}
+        piezas={conPieza(mejor, carrito, precios)}
         repartida={repartida ?? null}
       />
 
@@ -334,6 +337,13 @@ export default function Comparacion({
                     </th>
                     {columnas.map((s) => {
                       const p = precios[s.id]?.[i.id];
+                      if (p === undefined && sinRespuesta.includes(s.id)) {
+                        return (
+                          <td key={s.id} className="px-1.5 py-2.5 text-right align-top text-xs text-mist">
+                            No respondió
+                          </td>
+                        );
+                      }
                       if (!p) {
                         return (
                           <td key={s.id} className="p-1 text-right">
@@ -499,6 +509,7 @@ function Recomendada({
   diferencia,
   salvoPremium,
   premium,
+  piezas,
   repartida,
 }: {
   o: Opcion;
@@ -511,6 +522,8 @@ function Recomendada({
   salvoPremium: boolean;
   /** Carne común del changuito que en este súper es premium. */
   premium: ItemCarrito[];
+  /** Lo que online se vende en piezas más grandes que lo pedido. */
+  piezas: string[];
   /** La opción más barata, si no es esta porque le falta más de la lista. */
   repartida: Opcion | null;
 }) {
@@ -550,6 +563,13 @@ function Recomendada({
             ))}
           </ul>
         </div>
+      )}
+      {piezas.length > 0 && (
+        <p className="mt-4 max-w-prose rounded-lg border border-cartel-tinta/40 px-3 py-2 text-sm font-medium">
+          {o.promo?.canal === "sucursal"
+            ? `Precio visto online, donde se vende por pieza: ${piezas.join(", ")}. La promo es en la sucursal: confirmá ahí cuánto sale.`
+            : `Online se vende por pieza: ${piezas.join(", ")}. Si lo pedís así, vas a pagar más que este total.`}
+        </p>
       )}
       <div className="mt-4 flex max-w-prose flex-col gap-1 text-sm">
         {o.promo ? (

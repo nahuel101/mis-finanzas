@@ -17,7 +17,8 @@ const VTEX: Partial<Record<SuperId, string>> = {
   changomas: "www.masonline.com.ar",
 };
 
-const COTO = "https://www.cotodigital.com.ar/sitios/cdigi";
+// cotodigital.com.ar redirige acá, y su certificado está mal instalado desde el 23/12/2026.
+const COTO = "https://www.coto.com.ar/sitios/cdigi";
 
 /** Al buscar, un súper lento no tiene que demorar a los demás. */
 const ESPERA_BUSQUEDA = 6_000;
