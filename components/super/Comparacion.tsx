@@ -27,6 +27,9 @@ const kilos = (n: number) =>
 const pierdeOferta = (o: Opcion) =>
   `Ese día el ${o.promo!.porcentaje}% reemplaza la oferta de ${nombres(o.sinSuOferta)}`;
 
+/** Diferencia entre dos montos tal como se ven, sin centavos: así la cuenta cierra. */
+const resta = (a: number, b: number) => Math.round(a) - Math.round(b);
+
 const nombres = (items: ItemCarrito[]) => items.map((i) => i.nombre).join(", ");
 
 /** Lo que online se vende por pieza más grande que lo pedido: el total no sale así. */
@@ -159,7 +162,7 @@ export default function Comparacion({
         o={mejor}
         aparte={[...aparte]}
         hoy={hoy}
-        ahorroPromo={sinPromos - mejor.comparable}
+        ahorroPromo={resta(sinPromos, mejor.comparable)}
         diferencia={masCaro - mejor.comparable}
         salvoPremium={parejos.length < ranking.length}
         premium={premiumEn.get(mejor.super)!}
@@ -578,26 +581,32 @@ function Recomendada({
             : `Online se vende por pieza: ${piezas.join(", ")}. Si lo pedís así, vas a pagar más que este total.`}
         </p>
       )}
+      {o.promo && (
+        <dl className="mt-4 grid max-w-md grid-cols-[1fr_auto] gap-y-1.5 text-sm">
+          <dt>{aparte.length > 0 ? `En ${nombreSuper(o.super)}, sin la promo` : "Sin la promo"}</dt>
+          <dd className="font-mono-num pl-4 text-right">{plata(o.subtotal)}</dd>
+          <dt>
+            {detallePromo(o.promo)}
+            {CANAL[o.promo.canal] && `, ${CANAL[o.promo.canal]}`}
+          </dt>
+          <dd className="font-mono-num pl-4 text-right">−{plata(resta(o.subtotal, o.total))}</dd>
+          <dt className="border-t border-cartel-tinta/40 pt-1.5 font-bold">Te queda en</dt>
+          <dd className="font-mono-num border-t border-cartel-tinta/40 pl-4 pt-1.5 text-right font-bold">
+            {plata(o.total)}
+          </dd>
+        </dl>
+      )}
       <div className="mt-4 flex max-w-prose flex-col gap-1 text-sm">
         {o.promo ? (
           <p>
-            {aparte.length > 0 ? `En ${nombreSuper(o.super)} pagás` : "Pagás"} {plata(o.subtotal)} en
-            caja y te descuentan o reintegran{" "}
-            <strong>{plata(o.descuento)}</strong> con {detallePromo(o.promo)}
-            {CANAL[o.promo.canal] && `, ${CANAL[o.promo.canal]}`}.
+            {o.promo.origen === "coto"
+              ? "El descuento se hace en la caja."
+              : `Según la promo, te lo descuentan en el momento o te lo devuelven después. Si es después, en la caja pagás ${plata(o.subtotal)}.`}
           </p>
         ) : o.anulada ? (
           <p>{porQueNo(o.anulada)}</p>
         ) : (
           <p>Ninguna de tus promos mejora este precio en los próximos 7 días.</p>
-        )}
-        {o.ofertas > 0 && <p>Las ofertas por cantidad ya restan {plata(o.ofertas)}.</p>}
-        {ahorroPromo > 0 && <p>El ahorro es contra lo más barato sin usar promos.</p>}
-        {diferencia > 0 && (
-          <p>
-            Son {plata(diferencia)} menos que en el súper más caro
-            {salvoPremium && ", sin contar los que solo tienen carne premium"}.
-          </p>
         )}
         {repartida && (
           <p>
@@ -618,6 +627,23 @@ function Recomendada({
           <p>La promo no alcanza a los productos en oferta: corre sobre {plata(o.base)}.</p>
         )}
       </div>
+      {(o.ofertas > 0 || ahorroPromo > 0 || diferencia > 0) && (
+        <details className="mt-3 max-w-prose text-sm">
+          <summary className="cursor-pointer py-1 font-semibold">¿Contra qué se compara?</summary>
+          <div className="mt-1 flex flex-col gap-1">
+            {ahorroPromo > 0 && (
+              <p>Los {plata(ahorroPromo)} que ahorrás son contra lo más barato sin usar promos.</p>
+            )}
+            {diferencia > 0 && (
+              <p>
+                Son {plata(diferencia)} menos que en el súper más caro
+                {salvoPremium && ", sin contar los que solo tienen carne premium"}.
+              </p>
+            )}
+            {o.ofertas > 0 && <p>Las ofertas por cantidad ya restan {plata(o.ofertas)}.</p>}
+          </div>
+        </details>
+      )}
     </div>
   );
 }

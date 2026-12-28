@@ -43,7 +43,8 @@ export default function Tienda({
   const [pendiente, iniciar] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [vaciando, setVaciando] = useState(false);
-  const [sacado, setSacado] = useState<ItemCarrito | null>(null);
+  // Lo último que se sacó, uno o todo el changuito, para poder deshacerlo.
+  const [sacados, setSacados] = useState<ItemCarrito[]>([]);
   const [texto, setTexto] = useState("");
   // Con el changuito vacío se entra directo a una góndola.
   const [estante, setEstante] = useState<Estante | null>(
@@ -66,7 +67,7 @@ export default function Tienda({
 
   const cambiar = (id: string, cantidad: number) => {
     if (!Number.isFinite(cantidad) || cantidad < 0) return;
-    setSacado(cantidad === 0 ? (items.find((i) => i.id === id) ?? null) : null);
+    setSacados(cantidad === 0 ? items.filter((i) => i.id === id) : []);
     ejecutar(
       () => cambiarCantidad(id, cantidad),
       () =>
@@ -208,7 +209,7 @@ export default function Tienda({
                 type="button"
                 onClick={() => {
                   if (vaciando) {
-                    setSacado(null);
+                    setSacados(items);
                     ejecutar(vaciarCarrito, () => setItems([]));
                   }
                   setVaciando(!vaciando);
@@ -233,14 +234,20 @@ export default function Tienda({
             </div>
           )}
 
-          {sacado && !items.some((i) => i.id === sacado.id) && (
+          {sacados.length > 0 && !items.some((i) => sacados.some((s) => s.id === i.id)) && (
             <div role="status" className="flex items-center justify-between gap-3 border-b border-border px-4 py-2 text-sm text-mist">
-              <span className="min-w-0 truncate">Sacaste {sacado.nombre}</span>
+              <span className="min-w-0 truncate">
+                {sacados.length === 1
+                  ? `Sacaste ${sacados[0].nombre}`
+                  : `Vaciaste el changuito: ${sacados.length} productos`}
+              </span>
               <button
                 type="button"
                 disabled={pendiente}
                 onClick={() =>
-                  ejecutar(() => agregarHabituales([{ id: sacado.id, cantidad: sacado.cantidad }]))
+                  ejecutar(() =>
+                    agregarHabituales(sacados.map(({ id, cantidad }) => ({ id, cantidad })))
+                  )
                 }
                 className="min-h-10 shrink-0 font-semibold text-gold disabled:opacity-60"
               >
