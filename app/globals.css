@@ -183,37 +183,46 @@ dialog:focus-visible {
 }
 
 /* ---------------------------------------------------------------
-   Supermercado: la sección tiene sus propios colores (verde de toldo,
-   amarillo de cartel de precio, rojo de oferta) sobre las mismas
+   Supermercado: la sección tiene sus propios colores (verde para lo
+   que conviene y las acciones, rojo solo para ofertas) sobre las mismas
    variables, así las ventanas y la barra de abajo acompañan.
 ----------------------------------------------------------------*/
 
 :root {
-  --toldo: #0b6a3f;
-  --toldo-hondo: #084f2f;
-  --cartel: #ffd91a;
-  --cartel-tinta: #1c1700;
-  --oferta: #d01c31;
+  --verde: #0f7a55;
+  --verde-hondo: #0a6444;
+  /* Fondo suave de la respuesta y de lo destacado */
+  --claro: #12301f;
+  --claro-tinta: #e6f3ec;
+  /* Detrás de las fotos, que vienen con fondo blanco */
+  --foto: #ffffff;
+  --oferta: #c5213a;
   /* Para tener en cuenta: ni ahorro (verde) ni error (rojo) */
   --aviso: #f0b357;
 }
 
 :root[data-tema="claro"] {
+  --verde: #0a6b4b;
+  --verde-hondo: #07543a;
+  --claro: #e6f3ec;
+  --claro-tinta: #14211b;
+  --foto: #f3f6f4;
   --aviso: #8a5300;
 }
 
 @theme inline {
-  --color-toldo: var(--toldo);
-  --color-toldo-hondo: var(--toldo-hondo);
-  --color-cartel: var(--cartel);
-  --color-cartel-tinta: var(--cartel-tinta);
+  --color-verde: var(--verde);
+  --color-verde-hondo: var(--verde-hondo);
+  --color-claro: var(--claro);
+  --color-claro-tinta: var(--claro-tinta);
+  --color-foto: var(--foto);
   --color-oferta: var(--oferta);
   --color-aviso: var(--aviso);
 }
 
 body:has([data-seccion="super"]) {
   --ink: #0a110d;
-  --surface: #111b15;
+  --surface: #0f1813;
   --surface-2: #223029;
   --elevado: #131e18;
   --border: #2a3a31;
@@ -226,41 +235,32 @@ body:has([data-seccion="super"]) {
 }
 
 :root[data-tema="claro"] body:has([data-seccion="super"]) {
-  --ink: #eff4ee;
+  --ink: #ffffff;
   --surface: #ffffff;
-  --surface-2: #e2eae1;
+  --surface-2: #eaefec;
   --elevado: #ffffff;
-  --border: #d3ddd2;
-  --mist: #4d5a51;
-  --mist-dim: #6d7a71;
-  --gold: #0b6a3f;
+  --border: #dde4df;
+  --paper: #14211b;
+  --mist: #56645c;
+  --mist-dim: #6d7a72;
+  --gold: #0a6b4b;
   --gold-dim: #a5d3b9;
-  --acento-fondo: #e0f2e7;
-  --acento-borde: #a5d3b9;
+  --acento-fondo: #e6f3ec;
+  --acento-borde: #b5d9c8;
 }
 
-/* Frente del local: banda de borde a borde con el toldo colgando. */
+/* Encabezado: la línea de abajo va de borde a borde. */
 .frente {
   position: relative;
-  isolation: isolate;
 }
-.frente::before,
 .frente::after {
   content: "";
   position: absolute;
+  bottom: 0;
   left: -100vw;
   right: -100vw;
-  z-index: -1;
-}
-.frente::before {
-  top: -12rem;
-  bottom: 0;
-  background: var(--toldo);
-}
-.frente::after {
-  top: calc(100% - 1px);
-  height: 20px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='20'%3E%3Cpath d='M0 0h36a18 18 0 0 1-36 0' fill='%230b6a3f'/%3E%3Cpath d='M36 0h36a18 18 0 0 1-36 0' fill='%23ffd91a'/%3E%3C/svg%3E") repeat-x;
+  height: 1px;
+  background: var(--border);
 }
 
 .sin-barra {

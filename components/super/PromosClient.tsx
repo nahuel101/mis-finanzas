@@ -150,7 +150,7 @@ function Tarjeta({
     <li
       className={`flex flex-col gap-2 overflow-hidden rounded-2xl border border-border bg-surface p-4 text-sm ${disponible && !p.condicion ? "" : "opacity-60"}`}
     >
-      <div className="-mx-4 -mt-4 mb-1 flex items-center justify-between gap-3 border-b-2 border-dashed border-cartel-tinta/40 bg-cartel px-4 py-3 text-cartel-tinta">
+      <div className="-mx-4 -mt-4 mb-1 flex items-center justify-between gap-3 border-b-2 border-dashed border-claro-tinta/40 bg-claro px-4 py-3 text-claro-tinta">
         <div className="min-w-0">
           <Insignia id={p.super} className="text-sm" />
           <p className="mt-1 font-medium">{p.nombre}</p>

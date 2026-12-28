@@ -13,16 +13,16 @@ const PESTANAS = [
 export default function Pestanas() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Supermercado" className="sin-barra -mx-1 flex gap-1 overflow-x-auto px-1 py-1">
+    <nav aria-label="Supermercado" className="sin-barra -mx-4 flex gap-6 overflow-x-auto px-4 md:mx-0 md:px-0">
       {PESTANAS.map((p) => (
         <Link
           key={p.href}
           href={p.href}
           aria-current={pathname === p.href ? "page" : undefined}
-          className={`whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium outline-offset-0 focus-visible:outline-cartel ${
+          className={`relative z-10 whitespace-nowrap border-b-[3px] py-3 text-[15px] -outline-offset-2 ${
             pathname === p.href
-              ? "bg-cartel text-cartel-tinta"
-              : "text-white hover:bg-toldo-hondo"
+              ? "border-gold font-bold text-paper"
+              : "border-transparent font-medium text-mist hover:text-paper"
           }`}
         >
           {p.texto}

@@ -54,20 +54,14 @@ export default async function SuperPage() {
       resumen={
         carrito.length > 0
           ? {
-              franja: (
-                <Suspense
-                  fallback={
-                    <p className="flex min-h-16 items-center rounded-2xl bg-cartel px-4 text-sm font-medium text-cartel-tinta">
-                      Buscando dónde te conviene…
-                    </p>
-                  }
-                >
-                  <Respuesta forma="franja" />
+              respuesta: (
+                <Suspense fallback={<p>Buscando dónde te conviene…</p>}>
+                  <Respuesta forma="respuesta" />
                 </Suspense>
               ),
-              changuito: (
-                <Suspense fallback={<p className="text-sm text-mist">Calculando el total…</p>}>
-                  <Respuesta forma="changuito" />
+              supers: (
+                <Suspense fallback={null}>
+                  <Respuesta forma="supers" />
                 </Suspense>
               ),
               monto: (
@@ -107,9 +101,9 @@ const calcular = cache(async () => {
   };
 });
 
-async function Respuesta({ forma }: { forma: "franja" | "changuito" | "monto" }) {
+async function Respuesta({ forma }: { forma: "respuesta" | "supers" | "monto" }) {
   const { analisis, hoy } = await calcular();
-  return <Resumen mejor={analisis.ranking[0]} hoy={hoy} forma={forma} />;
+  return <Resumen analisis={analisis} hoy={hoy} forma={forma} />;
 }
 
 async function Resultado() {

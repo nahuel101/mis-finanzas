@@ -85,7 +85,7 @@ export default function ConsumoClient({
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-cartel px-3 py-2 text-cartel-tinta">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-claro px-3 py-2 text-claro-tinta">
                 <p className="font-mono-num text-xl font-extrabold leading-none tracking-tight">
                   {plata(ultimo.unitario)}
                   {medida && (
@@ -138,7 +138,7 @@ export default function ConsumoClient({
                           setError(res.error);
                         })
                       }
-                      className="min-h-10 w-full rounded-lg bg-toldo text-sm font-semibold text-white hover:bg-toldo-hondo disabled:opacity-60"
+                      className="min-h-10 w-full rounded-lg bg-verde text-sm font-semibold text-white hover:bg-verde-hondo disabled:opacity-60"
                     >
                       Agregar
                     </button>

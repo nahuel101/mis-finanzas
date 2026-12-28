@@ -11,6 +11,7 @@ import { DIAS, DIAS_LARGOS, SUPERS, nombreSuper } from "@/lib/super/tipos";
 import type { ItemCarrito, Precios, Promo, SuperId } from "@/lib/super/tipos";
 import Buscador from "./Buscador";
 import { cualquierDia, cuando } from "./cuando";
+import { ahorroPorPromo, hayMejorDia, resta } from "./cuentas";
 import Foto from "./Foto";
 import Insignia from "./Insignia";
 
@@ -26,9 +27,6 @@ const kilos = (n: number) =>
 /** Aviso de los productos que ese día pierden una oferta por la promo. */
 const pierdeOferta = (o: Opcion) =>
   `Ese día el ${o.promo!.porcentaje}% reemplaza la oferta de ${nombres(o.sinSuOferta)}`;
-
-/** Diferencia entre dos montos tal como se ven, sin centavos: así la cuenta cierra. */
-const resta = (a: number, b: number) => Math.round(a) - Math.round(b);
 
 const nombres = (items: ItemCarrito[]) => items.map((i) => i.nombre).join(", ");
 
@@ -150,9 +148,7 @@ export default function Comparacion({
     grupo.costo += barato.costo;
     aparte.set(barato.super, grupo);
   }
-  // Si todos los días salen igual, no hay ninguno para destacar.
-  const hayMejorDia = porDia.some((d) => d.comparable !== mejor.comparable);
-  const sinPromos = Math.min(...ranking.map((o) => o.habitual + o.completar));
+  const destacar = hayMejorDia(porDia, mejor);
 
   return (
     <section aria-label="Dónde conviene comprar" className="flex min-w-0 flex-col gap-8">
@@ -162,7 +158,7 @@ export default function Comparacion({
         o={mejor}
         aparte={[...aparte]}
         hoy={hoy}
-        ahorroPromo={resta(sinPromos, mejor.comparable)}
+        ahorroPromo={ahorroPorPromo(ranking)}
         diferencia={masCaro - mejor.comparable}
         salvoPremium={parejos.length < ranking.length}
         premium={premiumEn.get(mejor.super)!}
@@ -234,10 +230,10 @@ export default function Comparacion({
 
       <div>
         <h2 className="text-xl font-bold text-paper">Lo mejor de cada día</h2>
-        {!hayMejorDia && (
+        {!destacar && (
           <p className="mt-1 text-sm text-mist">Esta semana te sale lo mismo cualquier día.</p>
         )}
-        <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+        <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {Array.from({ length: 7 }, (_, n) => sumarDias(hoy, n)).map((fecha) => {
             const o = porDia.find((d) => d.fecha === fecha);
             if (!o)
@@ -249,12 +245,12 @@ export default function Comparacion({
                   <p className="mt-1 text-sm">Cerrado</p>
                 </li>
               );
-            const gana = hayMejorDia && o.comparable === mejor.comparable;
+            const gana = destacar && o.comparable === mejor.comparable;
             const tenue = gana ? "" : "text-mist";
             return (
               <li
                 key={o.fecha}
-                className={`relative flex flex-col items-start gap-1.5 rounded-xl border-2 p-2 ${gana ? "border-cartel bg-cartel text-cartel-tinta" : "border-border bg-surface text-paper"}`}
+                className={`relative flex flex-col items-start gap-1.5 rounded-xl border-2 p-2 ${gana ? "border-verde bg-verde text-white" : "border-border bg-surface text-paper"}`}
               >
                 <p className={`text-xs font-medium ${tenue}`}>
                   {o.fecha === hoy ? "Hoy" : DIAS[diaSemana(o.fecha)]} {fechaCorta(o.fecha)}
@@ -538,7 +534,7 @@ function Recomendada({
   repartida: Opcion | null;
 }) {
   return (
-    <div className="rounded-2xl bg-cartel p-5 text-cartel-tinta sm:p-6">
+    <div className="rounded-2xl bg-claro p-5 text-claro-tinta sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <p className="font-medium">Te conviene comprar en</p>
@@ -548,7 +544,7 @@ function Recomendada({
           </h2>
         </div>
         {ahorroPromo > 0 && (
-          <p className="-rotate-3 rounded-xl bg-oferta px-4 py-2 text-center font-bold leading-tight text-white">
+          <p className="rounded-xl bg-verde px-4 py-2 text-center font-bold leading-tight text-white">
             <span className="block text-xs font-medium">Ahorrás</span>
             <span className="font-mono-num text-xl">{plata(ahorroPromo)}</span>
           </p>
@@ -575,7 +571,7 @@ function Recomendada({
         </div>
       )}
       {piezas.length > 0 && (
-        <p className="mt-4 max-w-prose rounded-lg border border-cartel-tinta/40 px-3 py-2 text-sm font-medium">
+        <p className="mt-4 max-w-prose rounded-lg border border-claro-tinta/30 px-3 py-2 text-sm font-medium">
           {o.promo?.canal === "sucursal"
             ? `Precio visto online, donde se vende por pieza: ${piezas.join(", ")}. La promo es en la sucursal: confirmá ahí cuánto sale.`
             : `Online se vende por pieza: ${piezas.join(", ")}. Si lo pedís así, vas a pagar más que este total.`}
@@ -590,8 +586,8 @@ function Recomendada({
             {CANAL[o.promo.canal] && `, ${CANAL[o.promo.canal]}`}
           </dt>
           <dd className="font-mono-num pl-4 text-right">−{plata(resta(o.subtotal, o.total))}</dd>
-          <dt className="border-t border-cartel-tinta/40 pt-1.5 font-bold">Te queda en</dt>
-          <dd className="font-mono-num border-t border-cartel-tinta/40 pl-4 pt-1.5 text-right font-bold">
+          <dt className="border-t border-claro-tinta/30 pt-1.5 font-bold">Te queda en</dt>
+          <dd className="font-mono-num border-t border-claro-tinta/30 pl-4 pt-1.5 text-right font-bold">
             {plata(o.total)}
           </dd>
         </dl>

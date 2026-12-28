@@ -9,13 +9,10 @@ import Insignia from "./Insignia";
 /** Con qué súper se compara. Los que no están marcados no se consultan. */
 export default function ElegirSupers({
   elegidos,
-  plegado = false,
 }: {
   elegidos: SuperId[];
-  /** Arranca en una sola línea, con un botón para cambiarlos. */
-  plegado?: boolean;
 }) {
-  const [abierto, setAbierto] = useState(!plegado);
+  const [abierto, setAbierto] = useState(false);
   const [activos, setActivos] = useOptimistic(
     elegidos,
     (lista, { id, activo }: { id: SuperId; activo: boolean }) =>
@@ -52,7 +49,14 @@ export default function ElegirSupers({
         Comparar en{" "}
         <span className="font-normal text-mist">
           {pendiente ? "· Actualizando…" : "· Marcá los que te quedan cerca"}
-        </span>
+        </span>{" "}
+        <button
+          type="button"
+          onClick={() => setAbierto(false)}
+          className="min-h-11 px-1 font-semibold text-gold lg:min-h-8"
+        >
+          Listo
+        </button>
       </legend>
       <div className="flex flex-wrap gap-2">
         {SUPERS.map(({ id, nombre }) => {

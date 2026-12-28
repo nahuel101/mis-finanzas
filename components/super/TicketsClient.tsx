@@ -162,7 +162,7 @@ export default function TicketsClient({ tickets, hoy }: { tickets: Ticket[]; hoy
           type="button"
           disabled={leyendo}
           onClick={() => entrada.current?.click()}
-          className="rounded-xl bg-cartel px-6 py-3.5 text-lg font-bold text-cartel-tinta hover:brightness-95 disabled:opacity-60"
+          className="rounded-xl bg-verde px-6 py-3.5 text-lg font-bold text-white hover:bg-verde-hondo disabled:opacity-60"
         >
           {leyendo ? "Leyendo el ticket…" : "Subir ticket"}
         </button>
