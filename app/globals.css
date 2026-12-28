@@ -194,6 +194,12 @@ dialog:focus-visible {
   --cartel: #ffd91a;
   --cartel-tinta: #1c1700;
   --oferta: #d01c31;
+  /* Para tener en cuenta: ni ahorro (verde) ni error (rojo) */
+  --aviso: #f0b357;
+}
+
+:root[data-tema="claro"] {
+  --aviso: #8a5300;
 }
 
 @theme inline {
@@ -202,6 +208,7 @@ dialog:focus-visible {
   --color-cartel: var(--cartel);
   --color-cartel-tinta: var(--cartel-tinta);
   --color-oferta: var(--oferta);
+  --color-aviso: var(--aviso);
 }
 
 body:has([data-seccion="super"]) {

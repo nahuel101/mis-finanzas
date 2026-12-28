@@ -66,10 +66,10 @@ export default function Buscador({
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm text-paper">{p.nombre}</span>
                     {p.unidad === "kg" && esPremium(p.nombre) && (
-                      <span className="block text-xs font-semibold text-gold">Premium</span>
+                      <span className="block text-xs font-semibold text-aviso">Premium</span>
                     )}
                     {otroTamano(tamano, p.contenido) && (
-                      <span className="block text-xs text-copper">Es de otro tamaño</span>
+                      <span className="block text-xs text-aviso">Es de otro tamaño</span>
                     )}
                     <span className="block text-xs text-mist">
                       {plata(p.ofertas[0].precio)}

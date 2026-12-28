@@ -147,6 +147,8 @@ export default function Comparacion({
     grupo.costo += barato.costo;
     aparte.set(barato.super, grupo);
   }
+  // Si todos los días salen igual, no hay ninguno para destacar.
+  const hayMejorDia = porDia.some((d) => d.comparable !== mejor.comparable);
   const sinPromos = Math.min(...ranking.map((o) => o.habitual + o.completar));
 
   return (
@@ -228,8 +230,11 @@ export default function Comparacion({
       )}
 
       <div>
-        <h2 className="mb-3 text-xl font-bold text-paper">Lo mejor de cada día</h2>
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+        <h2 className="text-xl font-bold text-paper">Lo mejor de cada día</h2>
+        {!hayMejorDia && (
+          <p className="mt-1 text-sm text-mist">Esta semana te sale lo mismo cualquier día.</p>
+        )}
+        <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
           {Array.from({ length: 7 }, (_, n) => sumarDias(hoy, n)).map((fecha) => {
             const o = porDia.find((d) => d.fecha === fecha);
             if (!o)
@@ -241,19 +246,20 @@ export default function Comparacion({
                   <p className="mt-1 text-sm">Cerrado</p>
                 </li>
               );
-            const gana = o.comparable === mejor.comparable;
+            const gana = hayMejorDia && o.comparable === mejor.comparable;
+            const tenue = gana ? "" : "text-mist";
             return (
               <li
                 key={o.fecha}
-                className={`relative flex flex-col items-start gap-1.5 rounded-xl border-2 bg-surface p-2 ${gana ? "border-cartel" : "border-border"}`}
+                className={`relative flex flex-col items-start gap-1.5 rounded-xl border-2 p-2 ${gana ? "border-cartel bg-cartel text-cartel-tinta" : "border-border bg-surface text-paper"}`}
               >
-                <p className="text-xs font-medium text-mist">
+                <p className={`text-xs font-medium ${tenue}`}>
                   {o.fecha === hoy ? "Hoy" : DIAS[diaSemana(o.fecha)]} {fechaCorta(o.fecha)}
                 </p>
                 <Insignia id={o.super} className="text-[11px] tracking-tight" />
-                <p className="font-mono-num font-bold text-paper">{plata(o.comparable)}</p>
+                <p className="font-mono-num whitespace-nowrap font-bold">{plata(o.comparable)}</p>
                 {o.faltantes.length > 0 && (
-                  <p className="text-xs leading-snug text-mist">
+                  <p className={`text-xs leading-snug ${tenue}`}>
                     Con {o.faltantes.length} de otro súper
                   </p>
                 )}
@@ -262,18 +268,19 @@ export default function Comparacion({
                     −{o.promo.porcentaje}%
                   </span>
                 ) : o.anulada ? (
-                  <span className="text-xs leading-snug text-mist">
+                  <span className={`text-xs leading-snug ${tenue}`}>
                     <s>{o.anulada.promo.porcentaje}%</s>{" "}
                     {o.anulada.motivo === "ofertas" ? "Ya están en oferta" : "Tope ya usado"}
                   </span>
                 ) : (
-                  <span className="text-xs leading-5 text-mist">Sin promo</span>
+                  <span className={`text-xs leading-5 ${tenue}`}>Sin promo</span>
                 )}
                 {o.sinSuOferta.length > 0 && (
-                  <span className="text-xs leading-snug text-mist">
+                  <span className={`text-xs leading-snug ${tenue}`}>
                     En vez de {o.sinSuOferta.length === 1 ? "1 oferta" : `${o.sinSuOferta.length} ofertas`}
                   </span>
                 )}
+                {gana && <span className="mt-auto text-sm font-bold">Mejor día</span>}
               </li>
             );
           })}
@@ -379,7 +386,7 @@ export default function Comparacion({
                             </span>
                           )}
                           {esTipo(i.ean) && !esTipoPremium(i.ean) && esPremium(p.nombre) && (
-                            <span className="block text-xs font-semibold text-gold">Premium</span>
+                            <span className="block text-xs font-semibold text-aviso">Premium</span>
                           )}
                           {esTipo(i.ean) && alVacio(p.nombre) && (
                             <span className="block text-xs text-mist">al vacío</span>
@@ -390,7 +397,7 @@ export default function Comparacion({
                             </span>
                           )}
                           {p.unidad === "kg" && p.pieza && p.pieza > i.cantidad * 1.01 && (
-                            <span className="block text-xs text-gold">
+                            <span className="block text-xs text-aviso">
                               Online, desde {kilos(p.pieza)}
                             </span>
                           )}
@@ -401,7 +408,7 @@ export default function Comparacion({
                             </span>
                           )}
                           {p.oferta && (
-                            <span className={`block text-xs ${aplica ? "text-sage" : "text-gold"}`}>
+                            <span className={`block text-xs ${aplica ? "text-sage" : "text-mist"}`}>
                               {p.oferta.texto}
                               {!aplica && ` llevando ${p.oferta.cada}`}
                             </span>
@@ -650,7 +657,7 @@ function Fila({
         </p>
         {o.sinSuOferta.length > 0 && <p className="text-xs text-mist">{pierdeOferta(o)}</p>}
         {premium.length > 0 && (
-          <p className="text-xs text-gold">Más caro porque solo hay premium: {nombres(premium)}</p>
+          <p className="text-xs text-aviso">Más caro porque solo hay premium: {nombres(premium)}</p>
         )}
         {o.faltantes.length > 0 && (
           <p className="text-xs text-mist">

@@ -483,7 +483,7 @@ function EnGondola({
           <p className="text-xs text-sage">Mismo tipo en {p.ofertas.length} súper</p>
         )}
         {soloPremium.length > 0 && (
-          <p className="text-xs text-gold">
+          <p className="text-xs text-aviso">
             Solo premium en {soloPremium.map((o) => nombreSuper(o.super)).join(", ")}
           </p>
         )}
